@@ -355,8 +355,9 @@ fn batch_with_a_late_invalid_opening_never_posts_its_valid_first_row() {
 #[test]
 fn dated_calendar_selects_each_charge_day_and_retains_request_start_plan() {
     let mut d = seed();
-    let today = d.company.today();
-    let effective = workday(today + Duration::days(3));
+    // Exercise a future change inside one leave year, even during the last week of December.
+    let start = workday(NaiveDate::from_ymd_opt(d.company.today().year() + 1, 2, 1).unwrap());
+    let effective = workday(start + Duration::days(3));
     let mut policy = d.leave_setup.policy.clone();
     policy.revision += 1;
     policy.holidays.push(Holiday {
@@ -378,7 +379,7 @@ fn dated_calendar_selects_each_charge_day_and_retains_request_start_plan() {
         });
     let draft = LeaveDraft {
         employee_id: Some(d.employees[1].id),
-        starts_on: today.to_string(),
+        starts_on: start.to_string(),
         ends_on: effective.to_string(),
         options: LeaveOptions {
             type_code: "annual".into(),
@@ -387,6 +388,7 @@ fn dated_calendar_selects_each_charge_day_and_retains_request_start_plan() {
         ..Default::default()
     };
     let row = prepare(&d, &draft).unwrap();
+    assert!(row.policy.charged_dates.iter().any(|d| d.date == start));
     assert!(!row.policy.charged_dates.iter().any(|d| d.date == effective));
     assert_eq!(row.policy.type_name, "Annual leave");
     assert_eq!(row.policy.policy_revision, d.leave_setup.policy.revision);

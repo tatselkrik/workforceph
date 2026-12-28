@@ -81,22 +81,12 @@ fn read_keys(file: &Path) -> io::Result<Vec<Key>> {
         .collect())
 }
 fn save(file: &Path, scope: Key, pins: &[Uuid]) -> io::Result<()> {
-    let parent = file.parent().ok_or(io::ErrorKind::InvalidInput)?;
-    fs::create_dir_all(parent)?;
-    let tmp = file.with_extension(format!("{}.tmp", Uuid::new_v4()));
-    let mut stream = fs::File::create_new(&tmp)?;
-    let result = (|| {
+    super::save_local_preference(file, |stream| {
         for &id in pins {
             stream.write_all(&key(scope, id))?;
         }
-        stream.sync_all()?;
-        drop(stream);
-        fs::rename(&tmp, file)
-    })();
-    if result.is_err() {
-        let _ = fs::remove_file(tmp);
-    }
-    result
+        Ok(())
+    })
 }
 
 impl State {

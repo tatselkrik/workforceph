@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/HR%20source-1.0.0--beta.35-5E48AC?style=flat-square" alt="HR source 1.0.0-beta.35">
+  <img src="https://img.shields.io/badge/HR%20source-1.0.0--beta.36-5E48AC?style=flat-square" alt="HR source 1.0.0-beta.36">
   <img src="https://img.shields.io/badge/desktop-Windows-2474ab?style=flat-square" alt="Windows desktop">
   <img src="https://img.shields.io/badge/employee-Android%208%2B-3b8067?style=flat-square" alt="Android 8 and later">
   <img src="https://img.shields.io/badge/core-Rust-a75b40?style=flat-square" alt="Shared Rust core">
@@ -31,7 +31,7 @@
 
 | Application | For | Workspace | Source |
 | --- | --- | --- | --- |
-| **WorkforcePH HR** | Administrators, HR staff and assigned managers | People, hiring, time and leave, employee services, development and reporting | [1.0.0-beta.35 · Source](Cargo.toml) |
+| **WorkforcePH HR** | Administrators, HR staff and assigned managers | People, hiring, time and leave, employee services, development and reporting | [1.0.0-beta.36 · Source](Cargo.toml) |
 | **Workforce Payroll** | Payroll Officers and Administrators | Pay preparation, independent approval, payslips, receipts and statutory review | [1.0.0-beta.1 · Source](https://github.com/tatselkrik/workforceph/releases/tag/payroll-v1.0.0-beta.1) |
 | **Workforce Employee** | Employees, including staff viewing their own records | Attendance, leave, approved payslips, requests, profile and device alerts | [1.0.0-beta.2 · Source](https://github.com/tatselkrik/workforceph/releases/tag/employee-v1.0.0-beta.2) |
 
@@ -58,6 +58,15 @@ Access is enforced through protected server permissions. Confidential cases, pay
 These app previews use **fictional demonstration data**.
 
 ### WorkforcePH HR
+
+Start with **Overview → Customize**. Move **My work today** above the daily totals, put approvals first or hide sections you rarely use. Your account keeps its layout on this PC. You can restore the original view at any time.
+
+<details>
+<summary><strong>Customize your Overview</strong></summary>
+
+![WorkforcePH HR layout editor with section visibility and ordering controls](docs/screenshots/workforceph-hr/hr-customize.png)
+
+</details>
 
 Select a row in **Employees → Directory** to check the employee’s role, manager, location and annual leave balance. Use the arrows to compare records without leaving your results. Staff with personnel access can open the editor, documents or employment history from the same panel.
 
@@ -134,7 +143,7 @@ The Android app connects directly to the company's backend. Staff accounts recei
 - **Desktop navigation** adapts to the window. WorkforcePH HR uses an indigo sidebar with a lavender selection and switches to an icon rail in narrow windows.
 - **Shared company records:** the three apps use the same company deployment, with permissions enforced for each workflow.
 
-The current HR source is **1.0.0-beta.35**. See [employee activity and history](docs/EMPLOYMENT-HISTORY.md), [how team coverage works](docs/LEAVE-POLICIES.md) or [published releases](https://github.com/tatselkrik/workforceph/releases).
+The current HR source is **1.0.0-beta.36**. See [employee activity and history](docs/EMPLOYMENT-HISTORY.md), [how team coverage works](docs/LEAVE-POLICIES.md) or [published releases](https://github.com/tatselkrik/workforceph/releases).
 
 ## Installation and updates
 

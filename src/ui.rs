@@ -12,6 +12,7 @@ mod bulk_view;
 mod batch_review;
 mod completeness;
 mod overview_work;
+mod overview_layout;
 mod hr_calendar;
 mod queue_views;
 mod leadership_view;
@@ -134,6 +135,7 @@ pub struct HrisApp {
     completeness: Option<completeness::State>,
     services_state: services_view::State,
     overview_work: overview_work::State,
+    overview_layout: overview_layout::State,
     calendar: hr_calendar::State,
     queue_views_state: queue_views::State,
     relations_state: relations_view::State,
@@ -419,6 +421,7 @@ impl HrisApp {
             employee_view: EmployeeView::Directory,
             services_state: Default::default(),
             overview_work: Default::default(),
+            overview_layout: Default::default(),
             calendar: Default::default(),
             queue_views_state: Default::default(),
             work_state: Default::default(),
@@ -1165,6 +1168,13 @@ impl HrisApp {
                 }
             }
         }
+        if desktop.product == crate::desktop::Product::Hris {
+            app.overview_layout.sync(&app.data);
+            #[cfg(feature = "qa-screenshot")]
+            if app.data.mode == Mode::Demo && app.page == Page::Overview {
+                app.overview_layout.preview();
+            }
+        }
         // Keep the same constructor in production and screenshot builds.
         app.check_in_employee = app
             .data
@@ -1521,6 +1531,7 @@ impl HrisApp {
                     self.data = data;
                     if self.desktop.product == crate::desktop::Product::Hris {
                         self.shortcuts.sync(&self.data);
+                        self.overview_layout.sync(&self.data);
                     }
                     self.reconcile_employee_record_origin(ctx);
                     if newly_signed_in {
@@ -2621,7 +2632,9 @@ impl HrisApp {
         let preview_only = directory && self.quick_view.employee.is_some()
             && quick_view::stacked(ui.available_width());
         if !employee_open && !preview_only {
-            if directory && self.data.access.allows(crate::staff_roles::Capability::Personnel) {
+            if self.page == Page::Overview && self.desktop.product == crate::desktop::Product::Hris {
+                self.overview_layout.header(ui, title);
+            } else if directory && self.data.access.allows(crate::staff_roles::Capability::Personnel) {
                 ui.horizontal(|ui| {
                     ui.heading(title);
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -2806,12 +2819,10 @@ impl HrisApp {
     }
 
     fn overview(&mut self, ui: &mut Ui) {
+        if self.overview_layout.editor(ui) {
+            return;
+        }
         let today = self.data.company.today();
-        let active = self
-            .data
-            .active()
-            .filter(|e| self.data.access.can_read_operational_employee(e))
-            .count();
         let attendance = self
             .data
             .attendance
@@ -2823,6 +2834,13 @@ impl HrisApp {
             .leave
             .iter()
             .filter(|r| r.status == LeaveStatus::Pending)
+            .count();
+        self.overview_sections(ui, today, attendance, pending);
+    }
+
+    fn overview_metrics(&self, ui: &mut Ui, today: NaiveDate, attendance: usize, pending: usize) {
+        let active = self.data.active()
+            .filter(|e| self.data.access.can_read_operational_employee(e))
             .count();
         let away = self
             .data
@@ -2838,7 +2856,7 @@ impl HrisApp {
             (Page::Leave, "Pending leave", pending, "Pending leave requests"),
             (Page::Leave, "On leave today", away, "Approved time away"),
         ];
-        let columns=if ui.available_width() >= 720.0 {4}else{2};
+        let columns=if ui.available_width() >= 720.0 {4}else if ui.available_width() >= 360.0 {2}else{1};
         for row in metrics.chunks(columns) {
             ui.columns(columns, |cols| {
                 for (column,(page,label,value,caption)) in cols.iter_mut().zip(row.iter()) {
@@ -2847,25 +2865,10 @@ impl HrisApp {
             });
             ui.add_space(12.0);
         }
-        self.overview_reviews(ui);
-        ui.add_space(12.0);
-        self.overview_my_work(ui);
-        ui.add_space(12.0);
-        if ui.available_width() >= 940.0 {
-            let left=(ui.available_width()-16.0)*0.61;
-            let right=ui.available_width()-left-16.0;
-            ui.horizontal_top(|ui| {
-                ui.spacing_mut().item_spacing.x=16.0;
-                ui.allocate_ui_with_layout(Vec2::new(left,0.0),Layout::top_down(Align::Min),|ui|self.overview_attendance_card(ui,today,attendance));
-                ui.allocate_ui_with_layout(Vec2::new(right,0.0),Layout::top_down(Align::Min),|ui|self.overview_leave_card(ui,pending));
-            });
-        } else {
-            self.overview_attendance_card(ui,today,attendance);
-            ui.add_space(14.0);
-            self.overview_leave_card(ui,pending);
-        }
-        ui.add_space(10.0);
-        ui.horizontal(|ui| {
+    }
+
+    fn overview_actions(&mut self, ui: &mut Ui) {
+        ui.horizontal_wrapped(|ui| {
             if self
                 .data
                 .access
@@ -6143,6 +6146,23 @@ fn date_calendar(
         );
     }
     chosen
+}
+
+fn save_local_preference(
+    file: &std::path::Path,
+    write: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    use std::{fs, io};
+    fs::create_dir_all(file.parent().ok_or(io::ErrorKind::InvalidInput)?)?;
+    let tmp = file.with_extension(format!("{}.tmp", Uuid::new_v4()));
+    let mut stream = fs::File::create_new(&tmp)?;
+    let result = write(&mut stream).and_then(|_| stream.sync_all());
+    drop(stream);
+    let result = result.and_then(|_| fs::rename(&tmp, file));
+    if result.is_err() {
+        let _ = fs::remove_file(tmp);
+    }
+    result
 }
 
 fn card<R>(ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R) -> R {

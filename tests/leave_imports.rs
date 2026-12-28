@@ -35,6 +35,9 @@ fn days(d: &Snapshot) -> Vec<NaiveDate> {
 }
 fn source(d: &Snapshot, parts: &[(usize, usize, &str)]) -> Import {
     let dates = days(d);
+    source_on(d, parts, &dates)
+}
+fn source_on(d: &Snapshot, parts: &[(usize, usize, &str)], dates: &[NaiveDate]) -> Import {
     let mut text = request_import::HEADERS.join(",") + "\n";
     for (person, day, part) in parts {
         let code = &d.employees[*person].employee_code;
@@ -89,11 +92,19 @@ fn halves_use_running_reservations_and_preview_has_no_side_effects() {
 #[test]
 fn overbooking_and_duplicate_halves_block_the_entire_local_batch() {
     let d = seed();
+    // All three workdays must debit the same two-day allowance.
+    let start = NaiveDate::from_ymd_opt(d.company.today().year(), 6, 1).unwrap();
+    let dates: Vec<_> = (0..7)
+        .map(|offset| start + Duration::days(offset))
+        .filter(|day| leave::dated::policy_on(&d, *day).working(*day))
+        .take(3)
+        .collect();
     for parts in [
         vec![(1, 0, "full"), (1, 1, "full"), (1, 2, "full")],
         vec![(1, 0, "am"), (1, 0, "am")],
     ] {
-        let s = source(&d, &parts);
+        let s = source_on(&d, &parts, &dates);
+        assert!(s.rows[..s.rows.len() - 1].iter().all(|r| r.errors.is_empty()));
         assert!(!s.valid_rows());
         assert!(!s.rows.last().unwrap().errors.is_empty());
         assert!(s.batch(&d).is_err());

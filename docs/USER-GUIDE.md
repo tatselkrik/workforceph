@@ -641,6 +641,16 @@ shortcut. While an application save is pending, the record cannot be closed or
 discarded. **All applicants** continues to return to the applicant
 list when that is the destination you choose.
 
+### Customize Overview
+
+In WorkforcePH HR, choose **Overview → Customize**. Check the sections you want
+to see. Keep at least one visible. Use **Up** and **Down** to put your priorities
+first, then select **Save layout**. **Cancel** keeps the previous layout.
+
+Your choices apply to your account on this PC. Hidden sections keep their
+pending work and permissions. To bring everything back, choose **Customize →
+Restore defaults → Save layout**. Demo changes last for the session.
+
 <!-- pagebreak -->
 
 ## Review an employee at a glance
