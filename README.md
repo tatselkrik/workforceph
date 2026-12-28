@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/HR%20source-1.0.0--beta.34-5E48AC?style=flat-square" alt="HR source 1.0.0-beta.34">
+  <img src="https://img.shields.io/badge/HR%20source-1.0.0--beta.35-5E48AC?style=flat-square" alt="HR source 1.0.0-beta.35">
   <img src="https://img.shields.io/badge/desktop-Windows-2474ab?style=flat-square" alt="Windows desktop">
   <img src="https://img.shields.io/badge/employee-Android%208%2B-3b8067?style=flat-square" alt="Android 8 and later">
   <img src="https://img.shields.io/badge/core-Rust-a75b40?style=flat-square" alt="Shared Rust core">
@@ -31,7 +31,7 @@
 
 | Application | For | Workspace | Source |
 | --- | --- | --- | --- |
-| **WorkforcePH HR** | Administrators, HR staff and assigned managers | People, hiring, time and leave, employee services, development and reporting | [1.0.0-beta.34 · Source](Cargo.toml) |
+| **WorkforcePH HR** | Administrators, HR staff and assigned managers | People, hiring, time and leave, employee services, development and reporting | [1.0.0-beta.35 · Source](Cargo.toml) |
 | **Workforce Payroll** | Payroll Officers and Administrators | Pay preparation, independent approval, payslips, receipts and statutory review | [1.0.0-beta.1 · Source](https://github.com/tatselkrik/workforceph/releases/tag/payroll-v1.0.0-beta.1) |
 | **Workforce Employee** | Employees, including staff viewing their own records | Attendance, leave, approved payslips, requests, profile and device alerts | [1.0.0-beta.2 · Source](https://github.com/tatselkrik/workforceph/releases/tag/employee-v1.0.0-beta.2) |
 
@@ -64,6 +64,10 @@ Select a row in **Employees → Directory** to check the employee’s role, mana
 Pin employees you return to often, or use **Recent** to pick up where you left off. Press **Ctrl+K** to see up to five shortcuts from any HR workspace before typing a search.
 
 ![WorkforcePH HR showing Jamie Santos in Quick view beside the employee directory](docs/screenshots/workforceph-hr/hr-quick.png)
+
+Choose **Activity** in Quick view or the employee record to see recent changes in company time. Administrators and HR Generalists can narrow the timeline to employment changes, documents, leave, attendance or shifts and focus on the last 30 or 90 days.
+
+![A fictional employee’s activity grouped by day, with filters for the type of event and date range](docs/screenshots/workforceph-hr/hr-activity.png)
 
 <details>
 <summary><strong>Pinned employees and directory filters</strong></summary>
@@ -130,7 +134,7 @@ The Android app connects directly to the company's backend. Staff accounts recei
 - **Desktop navigation** adapts to the window. WorkforcePH HR uses an indigo sidebar with a lavender selection and switches to an icon rail in narrow windows.
 - **Shared company records:** the three apps use the same company deployment, with permissions enforced for each workflow.
 
-The current HR source is **1.0.0-beta.34**. See [how team coverage works](docs/LEAVE-POLICIES.md) or browse [published releases](https://github.com/tatselkrik/workforceph/releases).
+The current HR source is **1.0.0-beta.35**. See [employee activity and history](docs/EMPLOYMENT-HISTORY.md), [how team coverage works](docs/LEAVE-POLICIES.md) or [published releases](https://github.com/tatselkrik/workforceph/releases).
 
 ## Installation and updates
 

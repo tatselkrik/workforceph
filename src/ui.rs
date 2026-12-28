@@ -5,6 +5,7 @@ mod quick_view;
 mod shortcuts;
 mod employee_finder;
 mod employee_summary;
+mod employee_activity;
 mod search_index;
 mod forms;
 mod bulk_view;
@@ -104,6 +105,7 @@ enum ProfileSection {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ContactSection {
     Employment,
+    Activity,
     Contact,
     Emergency,
     Access,
@@ -187,6 +189,7 @@ pub struct HrisApp {
     employee_form: Option<EmployeeDraft>,
     contacts_form: Option<EmployeeContacts>,
     contacts_section: ContactSection,
+    activity: employee_activity::State,
     leave_form: Option<LeaveDraft>,
     correction_form: Option<CorrectionDraft>,
     correction_history: Option<Uuid>,
@@ -465,6 +468,7 @@ impl HrisApp {
             employee_form: None,
             contacts_form: None,
             contacts_section: ContactSection::Contact,
+            activity: employee_activity::State::default(),
             leave_form: None,
             correction_form: None,
             correction_history: None,
@@ -679,6 +683,7 @@ impl HrisApp {
             match std::env::var("HRIS_PREVIEW_FORM").as_deref() {
                 Ok("employee") => app.new_employee(),
                 Ok("shortcuts-search") if app.data.mode == Mode::Demo => app.open_employee_finder(),
+                Ok("activity") if app.data.mode == Mode::Demo => employee_activity::preview(&mut app),
                 Ok("quick-view") if app.data.mode == Mode::Demo => {
                     app.quick_view.employee = Some(Uuid::from_u128(101));
                 }
@@ -1808,6 +1813,7 @@ impl HrisApp {
     }
 
     fn open_employee(&mut self, id: Uuid) {
+        self.activity = employee_activity::State::default();
         self.shortcuts.visit(&self.data, id);
         self.employee_visit = None;
         self.employee_record_origin = None;
@@ -1986,7 +1992,9 @@ impl HrisApp {
                     .strong(),
                 );
             });
-            if let Some((id, destinations)) = destinations {
+            if let Some((id, destinations)) = destinations
+                && (self.contacts_section != ContactSection::Activity || ui.available_height() >= 420.0)
+            {
                 let ready = self.employee_shortcuts_ready(&draft, &contacts, access.is_some());
                 ui.horizontal_wrapped(|ui| {
                     for (page, label, allowed) in destinations {
@@ -2028,6 +2036,11 @@ impl HrisApp {
                 if editable && draft.id.is_some() {
                     ui.selectable_value(
                         &mut self.contacts_section,
+                        ContactSection::Activity,
+                        "Activity",
+                    );
+                    ui.selectable_value(
+                        &mut self.contacts_section,
                         ContactSection::Documents,
                         "Documents / 201 files",
                     );
@@ -2042,15 +2055,20 @@ impl HrisApp {
             ui.set_max_width(ui.available_width().min(
                 if matches!(
                     self.contacts_section,
-                    ContactSection::History | ContactSection::Documents
+                    ContactSection::History | ContactSection::Documents | ContactSection::Activity
                 ) {
                     920.0
                 } else {
                     680.0
                 },
             ));
-            let body_height =
-                (ui.available_height() - if editable { 90.0 } else { 130.0 }).max(80.0);
+            let reading_activity = self.contacts_section == ContactSection::Activity
+                && self.employee_shortcuts_ready(&draft, &contacts, access.is_some());
+            let body_height = if reading_activity {
+                (ui.available_height() - 16.0).max(80.0)
+            } else {
+                (ui.available_height() - if editable { 90.0 } else { 130.0 }).max(80.0)
+            };
             let focused_document = match &self.employee_record_origin {
                 Some(employee_finder::RecordOrigin::Document(id))
                     if self.contacts_section == ContactSection::Documents => *id,
@@ -2081,6 +2099,12 @@ impl HrisApp {
                     },
                     ContactSection::Contact if private_visible=>contact_fields(ui,&mut contacts,false),
                     ContactSection::Emergency if private_visible=>contact_fields(ui,&mut contacts,true),
+                    ContactSection::Activity if editable=>{
+                        if let Some(id)=draft.id {
+                            let format=self.time_format();
+                            self.activity.show(ui,&self.data,id,format);
+                        }
+                    }
                     ContactSection::History if editable=>{
                         if let Some(id)=draft.id { employment_history(ui,&self.data,id,self.time_format()); }
                     }
@@ -2108,6 +2132,9 @@ impl HrisApp {
                     _=>{}
                 });
             });
+            if reading_activity {
+                return;
+            }
             ui.add_space(12.0);
             ui.horizontal_wrapped(|ui| {
                 let access_change_open = from_overlay && self.staff_roles_state.has_draft();

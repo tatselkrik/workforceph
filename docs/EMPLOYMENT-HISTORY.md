@@ -1,5 +1,23 @@
 # Employment history
 
+## Employee activity
+
+Administrators and HR Generalists can open **Employees → Directory → Quick view → Activity** or select **Activity** inside a saved employee record. The timeline groups saved events by the day they were recorded in the company time zone. It shows the latest events first. A work date, leave period or shift effective date in a row can differ from the heading above it.
+
+Combine a category with **All time**, **Last 30 days** or **Last 90 days**. Both rolling periods include today. Select **Show more** to read up to 20 additional events. Changing a filter returns to the first 20 results. Opening another record resets the filters.
+
+| Category | What appears |
+| --- | --- |
+| Employment | First snapshot, creation and changes by field name. Select **History** for old and new values. |
+| Documents | Uploads, detail changes, archives and restorations by document category. |
+| Leave | Submissions, individual approvals, rejections and cancellations. Check **Leave** for the final decision. |
+| Attendance | Added or corrected records, correction requests and overtime decisions. Check **Attendance** for daily punches. |
+| Shifts | Assignments and removals with their effective dates. |
+
+Activity summarizes the authorized records currently loaded. Refresh HR to retrieve more recent changes. The timeline excludes private notes, reasons, file contents, pay and confidential cases. Unsaved edits do not appear. Opening Activity leaves existing drafts in place.
+
+## Detailed employment history
+
 Administrators and HR Generalists open **Employees → employee name or Edit → History**. Account Manager opens the same employee record. History shows saved employment changes newest first, including who saved each change, their role and the server save time in the company time zone. Expand an entry to see **Before** and **After**. Creation and starting snapshots show their saved values. The normal save controls still save pending edits made in the other employee tabs.
 
 Tracked fields are employee code, full name, department, job title, date joined, employment type, work location, Reports to, annual leave allowance and active/archived status. A promotion appears as a saved job-title/department change; the app does not infer an employment action. Recorded time is when the database saved the record, not a separate effective date. Scheduled/backdated employment actions and supporting documents are future work.

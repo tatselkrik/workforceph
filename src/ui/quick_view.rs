@@ -90,6 +90,9 @@ fn preview(
         ) {
             open = Some(ContactSection::Employment);
         }
+        if personnel && ui.button("Activity").clicked() {
+            open = Some(ContactSection::Activity);
+        }
         shortcuts.pin_button(ui, data, e.id);
     });
     ui.separator();

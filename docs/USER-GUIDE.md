@@ -649,6 +649,17 @@ Open **Employees**, choose a saved record and select **Employment**. You can
 also find the employee with **Ctrl+K**. The **At a glance** section shows only
 items you can access. Save or close any open edits before following a link.
 
+### Review recent activity
+
+Administrators and HR Generalists can select **Activity** in Quick view or a
+saved employee record. Choose a category and **Last 30 days** or **Last 90 days**
+to narrow the list. Dates use company time and include today. **Clear filters**
+restores all available events. Select **Show more** at the end of a long list.
+
+Events appear when recorded. A shift may take effect later, and a leave approval
+step may still need another reviewer. Use **History** for previous employment
+values and **Attendance** for daily punches.
+
 ### Check documents
 
 Select **Documents** to open the employee’s 201 files. The filed count excludes
