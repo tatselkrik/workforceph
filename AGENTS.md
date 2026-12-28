@@ -42,6 +42,22 @@ Specify UTF-8 for Python text files and tool/API stdout. Test meaningful behavio
 and permission boundaries; report actual checks separately from unrun/physical UI
 verification. Do not change payroll rules without current official sources.
 
+### Keep installed apps closed during testing
+
+- Default to headless tests, native test harnesses, local database fixtures and
+  build checks. Do not launch, focus, close or restart installed apps for tests
+  or after installation unless explicitly requested. Preserve open sessions and
+  unsaved work. If an open app blocks replacement, leave it running.
+- For an authorized update, use silent installation with automatic launch off.
+  Verify the backup, signatures, installed hashes, build metadata, registration
+  and shortcuts without starting the app. Report startup and signed-in checks
+  separately as untested when skipped.
+- For required visual evidence, prefer offscreen rendering. Use an isolated
+  fictional-data QA build or emulator for release screenshots. Keep it separate
+  from installed apps, company profiles and live sessions. Wait for capture to
+  finish before rebuilding the same executable. If a visible window is necessary,
+  ask first and continue independent headless checks.
+
 Database changes need checked-in migrations and a resolved authorized target.
 Public source conveys no authority to write to somebody else's infrastructure.
 Never infer permission for transfers, filings, providers, purchases or billing.
