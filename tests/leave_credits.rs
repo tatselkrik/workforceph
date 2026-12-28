@@ -73,8 +73,9 @@ fn signed_half_day_parser_never_rounds_an_inexact_adjustment() {
 fn dated_credits_and_reversals_preserve_prior_dates_and_capped_carry() {
     let mut data = DemoStore::new().data;
     data.leave.clear();
-    let today = data.company.today();
-    let year = today.year();
+    // Keep both linked entries in one benefit year even when CI runs in late December.
+    let year = data.company.today().year();
+    let start = chrono::NaiveDate::from_ymd_opt(year, 12, 27).unwrap();
     data.leave_setup.policy.tracking_starts_year = year;
     data.employees[0].joined_on = Some(chrono::NaiveDate::from_ymd_opt(year, 1, 1).unwrap());
     let kind = data
@@ -86,18 +87,27 @@ fn dated_credits_and_reversals_preserve_prior_dates_and_capped_carry() {
         .unwrap();
     kind.carryover_units = 8;
     let kind = kind.clone();
-    let original = entry(&data, 3, 2);
-    let mut reverse = entry(&data, -3, 4);
+    let mut original = entry(&data, 3, 0);
+    original.effective_on = start + Duration::days(2);
+    let mut reverse = entry(&data, -3, 0);
+    reverse.effective_on = start + Duration::days(4);
     reverse.id = Uuid::from_u128(470002);
     reverse.reverses_id = Some(original.id);
     let c = context(&data, vec![original, reverse]);
-    c.validate(&data.access, today).unwrap();
+    c.validate(&data.access, data.company.today()).unwrap();
+    let mut invalid = c.clone();
+    invalid.entries[1].effective_on = chrono::NaiveDate::from_ymd_opt(year + 1, 1, 1).unwrap();
+    assert!(
+        invalid
+            .validate(&data.access, data.company.today())
+            .is_err()
+    );
     data.leave_setup.credits = Some(c);
     let balance =
         |day| leave::balance(&data, &data.employees[0], &kind, year, day, None).available_units;
-    assert_eq!(balance(today), 30);
-    assert_eq!(balance(today + Duration::days(2)), 33);
-    assert_eq!(balance(today + Duration::days(4)), 30);
+    assert_eq!(balance(start), 30);
+    assert_eq!(balance(start + Duration::days(2)), 33);
+    assert_eq!(balance(start + Duration::days(4)), 30);
     let next = chrono::NaiveDate::from_ymd_opt(year + 1, 1, 1).unwrap();
     assert_eq!(
         leave::balance(&data, &data.employees[0], &kind, year + 1, next, None).carryover_units,

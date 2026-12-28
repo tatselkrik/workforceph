@@ -448,6 +448,7 @@ impl HrisApp {
             }
             ui.add_enabled_ui(!self.busy, |ui| {
                 if leave::can_review(&self.data, &row) {
+                    super::leave_coverage::show(ui, &self.data, &row);
                     field(
                         ui,
                         "Review note (optional)",
@@ -915,6 +916,10 @@ impl HrisApp {
             return;
         }
         if preview == "leave-empty" {
+            return;
+        }
+        if preview.starts_with("leave-coverage") {
+            self.leave_state.detail = super::leave_coverage::preview(&mut self.data, &preview);
             return;
         }
         let person = self

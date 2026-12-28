@@ -197,15 +197,12 @@ employee archive must not be treated as proof that a payment has been made.
 
 ### Review daily attendance
 
-Open **Attendance → Daily attendance** and choose a date from the calendar. Search
-by employee name or code, or choose a department. **Open shifts**, **Completed**,
-**No check-in** and **On leave** count matching roster entries. Choose **All** to
-clear the status filter. Use **Previous** and **Next** when the results span
-multiple pages. On narrower windows, each row stacks the status, punch times
-and available actions. The record-a-check-in picker is separate from roster search.
-Review missing punches alongside scheduled work and approved leave.
-Employees use the punch method assigned by HR, either an office station or their
-own Android account.
+In **Attendance → Daily attendance**, pick a date, search by name or code, or
+filter by department. **Open shifts**, **Completed**, **No check-in** and **On leave**
+count matching entries. Use **All** to clear the status filter and **Previous**
+or **Next** to change pages. The check-in picker is separate from roster search.
+Compare missing punches with schedules and leave. Employees use their assigned
+office station or Android account.
 
 HR can record a justified exception or past attendance for an employee with no
 record. Enter the correct work date, times and reason. For an existing record,
@@ -235,14 +232,18 @@ not the same thing as a credit to add.
 
 ### Approve or cancel leave
 
-In **Leave → Requests**, choose **Needs my review** for requests you can decide
-now. You can search by employee name or code and choose **From** and **Through**
-dates. A request appears if any of its dates overlap the selected range.
+Choose **Leave → Requests → Needs my review**. Search by name or code.
+**From** and **Through** include requests overlapping the selected range.
 
-Review the request's charge dates, quantity, balance and approval history. Only the
-current eligible reviewer can decide a step; self-approval is blocked. A request
-stays pending until its required steps are complete. Cancellation requires a reason
-and follows the request's date and status rules.
+Open **Review request**. **Team coverage** compares visible coworkers who share
+the same manager, or department if the requester has no manager. It highlights
+the overlapping half-day with the fewest scheduled coworkers free of leave.
+Expand the half-day list to check approved and pending leave separately.
+
+Refresh before deciding. Shift counts use the work date. Confirm hours and cover
+with the team, especially when shift data is missing. Check charges and history.
+You cannot approve your own leave. Requests stay pending through the last step.
+Cancellation requires a reason and follows the request's date and status rules.
 
 Administrators configure temporary substitutes through **Approval delegation**.
 Delegation covers the selected operational workflow and dates; it does not grant

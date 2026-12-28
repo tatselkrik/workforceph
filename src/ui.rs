@@ -66,6 +66,7 @@ mod leave_openings_view;
 mod leave_request_import_view;
 mod leave_versions_view;
 mod leave_view;
+mod leave_coverage;
 mod notifications_view;
 mod onboarding_view;
 mod organization_view;

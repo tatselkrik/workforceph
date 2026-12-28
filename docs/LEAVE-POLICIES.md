@@ -5,6 +5,29 @@ approval chains**; Settings also links to this page. HR and Managers can read
 the company's policy summary. Ordinary Employee accounts remain reserved for
 Workforce Employee and cannot sign in to the desktop.
 
+## Team coverage during review
+
+In **Leave → Requests → Needs my review**, open **Review request**. The panel
+uses the same accessible records when a reviewer opens a request from Overview.
+Refresh to pick up recent changes. Coverage is advisory and never changes an
+approval step, charge, balance or decision.
+
+- The group consists of other active employees reporting to the same manager.
+  When the requester has no manager, the comparison uses their department.
+  A delegated decision alone grants no access to another team's records.
+- Each morning and afternoon uses the filed charge dates. Leave on a skipped
+  day or the opposite half of the day does not overlap. Older requests without
+  date details use a labeled weekday estimate. Only names and approval status
+  are shown for overlapping leave. Reasons and leave types stay out of the panel.
+- The highlighted period prioritizes overlaps, then the fewest teammates
+  scheduled without pending or approved leave. With equal staffing it prioritizes
+  more approved absences, then more pending absences, then the earliest period.
+  Expand the list to compare all charged half-days.
+- Shift counts use the effective assignment on the work date, including holiday
+  rules. An employee without a shift assignment is counted separately. An
+  overnight shift belongs to its start date. Check actual hours and handover
+  with the team before deciding. No overlap does not guarantee coverage.
+
 ## Calendar and leave types
 
 - Select any company workdays from Monday through Sunday. Add dated holidays
