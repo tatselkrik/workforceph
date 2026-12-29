@@ -920,6 +920,12 @@ impl HrisApp {
         let mut discard = false;
         card(ui, |ui| {
             ui.label(RichText::new("Onboarding task").strong().size(19.0));
+            if !self.busy && self.onboarding_state.pending.is_none()
+                && crate::hiring::authorize(&self.data.access, &self.data).is_ok()
+                && !self.data.onboarding.tasks.iter().any(|task| task.id == d.id)
+            {
+                self.templates.task(ui, &mut d);
+            }
             field(ui, "Task title *", &mut d.title, "");
             ui.label("Instructions visible to assigned staff");
             ui.add(
@@ -1282,6 +1288,9 @@ impl HrisApp {
             }
             if preview != "onboard-list" && !self.onboarding_state.follow_ups {
                 self.onboarding_state.case_id = Some(hire.id);
+            }
+            if preview == "onboard-templates" {
+                self.onboarding_state.task_form = Some(TaskDraft::new(hire.id));
             }
             if preview == "onboard-task-form" {
                 let mut t = TaskDraft::existing(&self.data.onboarding.tasks[0]);

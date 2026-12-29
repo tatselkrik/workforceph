@@ -344,7 +344,7 @@ impl HrisApp {
             if preview == "recruit-resume-form" {
                 self.recruiting_state.resume_form = Some(ResumeDraft::new(app.id));
             }
-        } else if preview == "recruit-schedule" {
+        } else if matches!(preview.as_str(), "recruit-schedule" | "recruit-templates") {
             self.recruiting_state.interview_form = Some(InterviewDraft::new(&self.data, app.id));
             self.recruiting_state
                 .interview_form
@@ -672,6 +672,12 @@ impl HrisApp {
                     "Company time zone: {} · Use 24-hour times",
                     self.data.company.timezone
                 ));
+                if hr && !self.busy && self.recruiting_state.pending.is_none()
+                    && crate::hiring::authorize(&self.data.access, &self.data).is_ok()
+                    && !self.data.recruiting.interviews.iter().any(|row| row.id == draft.id)
+                {
+                    self.templates.interview(ui, &mut draft);
+                }
                 forms::required_text(
                     ui,
                     "Interview title *",

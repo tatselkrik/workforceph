@@ -13,6 +13,7 @@ mod batch_review;
 mod completeness;
 mod overview_work;
 mod overview_layout;
+mod templates;
 mod hr_calendar;
 mod queue_views;
 mod leadership_view;
@@ -136,6 +137,7 @@ pub struct HrisApp {
     services_state: services_view::State,
     overview_work: overview_work::State,
     overview_layout: overview_layout::State,
+    templates: templates::Library,
     calendar: hr_calendar::State,
     queue_views_state: queue_views::State,
     relations_state: relations_view::State,
@@ -422,6 +424,7 @@ impl HrisApp {
             services_state: Default::default(),
             overview_work: Default::default(),
             overview_layout: Default::default(),
+            templates: Default::default(),
             calendar: Default::default(),
             queue_views_state: Default::default(),
             work_state: Default::default(),
@@ -1528,6 +1531,7 @@ impl HrisApp {
                         self.employee_visit = None;
                         self.sidebar_last_page = None;
                     }
+                    self.templates.sync(&self.data, &data);
                     self.data = data;
                     if self.desktop.product == crate::desktop::Product::Hris {
                         self.shortcuts.sync(&self.data);

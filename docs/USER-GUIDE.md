@@ -651,6 +651,19 @@ Your choices apply to your account on this PC. Hidden sections keep their
 pending work and permissions. To bring everything back, choose **Customize →
 Restore defaults → Save layout**. Demo changes last for the session.
 
+### Reuse wording in new drafts
+
+When adding an onboarding task, scheduling an interview or opening a new service
+request, choose **Templates** and preview a title. **Apply template** fills the
+title and text. Requests also take the template’s category. **Replace wording**
+overwrites those fields. **Close preview** keeps your edits. Check people, dates
+and other details before you save or submit.
+
+To reuse your own wording, remove personal details and choose **Keep as template**
+then **Keep for this session**. Each form holds up to ten personal templates.
+Select one under **This session** to use or remove it. Signing out, closing the app
+or changing access clears them.
+
 <!-- pagebreak -->
 
 ## Review an employee at a glance

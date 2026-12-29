@@ -251,7 +251,13 @@ impl State {
     pub(super) fn close_detail(&mut self) {
         self.selected = None;
     }
-    fn show(&mut self, ui: &mut Ui, data: &Snapshot, busy: bool) -> Option<Operation> {
+    fn show(
+        &mut self,
+        ui: &mut Ui,
+        data: &Snapshot,
+        busy: bool,
+        templates: &mut templates::Library,
+    ) -> Option<Operation> {
         ui.label(RichText::new("HR coordinates the queue. Other staff see their own requests and work assigned specifically to them. All replies are shared with the requester.").color(muted(ui)).small());
         let mut output = None;
         ui.horizontal_wrapped(|ui| {
@@ -283,7 +289,7 @@ impl State {
         }
         let context = self.context.take();
         if self.form.is_some() {
-            if let Some(op) = self.show_form(ui, data, context.as_ref(), busy) {
+            if let Some(op) = self.show_form(ui, data, context.as_ref(), busy, templates) {
                 output = Some(op);
             }
         } else if let Some(c) = &context {
@@ -545,6 +551,7 @@ impl State {
         data: &Snapshot,
         c: Option<&Context>,
         busy: bool,
+        templates: &mut templates::Library,
     ) -> Option<Operation> {
         let mut f = self.form.take().unwrap();
         let mut output = None;
@@ -604,6 +611,9 @@ impl State {
                         });
                 } else {
                     ui.label("This request is for your own employee record.");
+                }
+                if !busy && f.pending.is_none() && c.is_some() {
+                    templates.request(ui, f.request_id, &mut f.title, &mut f.body, &mut f.category);
                 }
                 ui.label("Request title");
                 ui.add(
@@ -717,7 +727,7 @@ impl HrisApp {
             if let Some(filters)=self.saved_queue_filters(ui,current) {self.services_state.apply_saved(filters);}
         }
         let mut state = std::mem::take(&mut self.services_state);
-        let op = state.show(ui, &self.data, self.busy);
+        let op = state.show(ui, &self.data, self.busy, &mut self.templates);
         self.services_state = state;
         if let Some(op) = op {
             self.send(Command::Services(op));
@@ -878,7 +888,7 @@ mod tests {
                         egui::CentralPanel::default().show(root, |ui| {
                             ui.set_max_width(width - 20.0);
                             let start = ui.cursor().left();
-                            let _ = state.show(ui, &d, false);
+                            let _ = state.show(ui, &d, false, &mut templates::Library::default());
                             assert!(
                                 ui.min_rect().right() <= start + width + 1.0,
                                 "Form exceeded viewport width {width}"
@@ -964,7 +974,7 @@ impl HrisApp {
         if !matches!(name.as_str(), "sr-list" | "sr-empty" | "sr-assigned") {
             state.selected = ids.first().copied();
             let kind = match name.as_str() {
-                "sr-submit" => Some(Kind::Submit),
+                "sr-submit" | "sr-templates" => Some(Kind::Submit),
                 "sr-reply" | "sr-pending" | "sr-rejected" => Some(Kind::Reply),
                 "sr-route" => Some(Kind::Route),
                 "sr-progress" => Some(Kind::Progress),
@@ -983,6 +993,10 @@ impl HrisApp {
                 );
                 form.title = "Employment document for a personal application".into();
                 form.body="Please review this fictional request and record the next steps here. This shared message remains visible in the request's history.".into();
+                if name == "sr-templates" {
+                    form.title.clear();
+                    form.body.clear();
+                }
                 if kind == Kind::Route {
                     form.assignee = None;
                     form.due_on = (hr.company.today() + Duration::days(3)).to_string();
