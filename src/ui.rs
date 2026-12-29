@@ -15,6 +15,8 @@ mod completeness;
 mod overview_work;
 mod overview_layout;
 mod directory_views;
+mod directory_chips;
+mod employee_changes;
 mod exceptions;
 mod templates;
 mod recovery;
@@ -139,6 +141,7 @@ pub struct HrisApp {
     bulk: Option<bulk_view::State>,
     batch_history: Option<batch_review::History>,
     completeness: Option<completeness::State>,
+    employee_review: Option<employee_changes::Review>,
     services_state: services_view::State,
     overview_work: overview_work::State,
     overview_layout: overview_layout::State,
@@ -447,6 +450,7 @@ impl HrisApp {
             bulk: None,
             batch_history: None,
             completeness: None,
+            employee_review: None,
             relations_state: Default::default(),
             benefits_state: Default::default(),
             organization: organization_view::State::default(),
@@ -707,6 +711,24 @@ impl HrisApp {
                     app.quick_view.employee = Some(Uuid::from_u128(103));
                 }
                 Ok("employee-existing") => app.open_employee(Uuid::from_u128(103)),
+                Ok("directory-chips") if app.data.mode == Mode::Demo => {
+                    if let Some(e)=app.data.active().find(|e|!e.department.is_empty() && e.work_location_id.is_some()){
+                        app.department=e.department.clone();
+                        app.work_location_filter=EmploymentFilter::Choice(e.work_location_id.unwrap());
+                        app.employment_type_filter=e.employment_type_id.map_or(EmploymentFilter::NotSet,EmploymentFilter::Choice);
+                    }
+                }
+                Ok("missing-next") if app.data.mode == Mode::Demo => app.preview_missing(),
+                Ok("employee-review") if app.data.mode == Mode::Demo => {
+                    app.preview_missing();
+                    if let (Some(mut draft),Some(contacts))=(app.employee_form.clone(),app.contacts_form.clone()){
+                        draft.department="Training".into();
+                        draft.job_title="Training specialist".into();
+                        draft.reports_to=app.data.active().find(|e|Some(e.id)!=draft.id && Some(e.id)!=draft.reports_to).map(|e|e.id);
+                        app.employee_form=Some(draft.clone());
+                        app.prepare_review(&draft,&contacts,None,true);
+                    }
+                }
                 Ok("contacts") | Ok("emergency") => {
                     app.open_contacts(Uuid::from_u128(103));
                     if std::env::var("HRIS_PREVIEW_FORM").as_deref() == Ok("emergency") {
@@ -1245,6 +1267,7 @@ impl HrisApp {
                 continue;
             }
             self.calendar.invalidate();
+            self.employee_review = None;
             self.busy = false;
             self.work_state.follow_ups = None;
             if update.work_activity_clear { self.work_state.context=None; }
@@ -1258,7 +1281,7 @@ impl HrisApp {
             if update.relations_rejected { self.relations_state.reject(); }
             match update.result {
                 Ok(data) => {
-                    if self.data.access != data.access || self.data.mode != data.mode || !crate::bulk::allowed(&data) {
+                    if self.data.access != data.access || self.data.mode != data.mode || self.data.company.id != data.company.id || !crate::bulk::allowed(&data) {
                         self.batch_history = None;
                         self.completeness = None;
                     } else if let Some((page,rows))=update.batch_page {
@@ -1293,7 +1316,7 @@ impl HrisApp {
                         self.leave_state.draft = None;
                         self.leave_state.saving_revision = None;
                     }
-                    if self.data.access != data.access || self.data.mode != data.mode {
+                    if self.data.access != data.access || self.data.mode != data.mode || self.data.company.id != data.company.id {
                         self.quick_view = Default::default();
                         self.directory_views = Default::default();
                         self.search.clear();
@@ -1663,6 +1686,10 @@ impl HrisApp {
                         self.shift_state.assignment = None;
                         self.shift_state.saving = false;
                     }
+                    let saved_id = if self.close_on_success && staff_update_error.is_none() && hiring_saved {
+                        self.employee_form.as_ref().and_then(|form|form.id)
+                    } else {None};
+                    let advance=self.completeness.as_mut().is_some_and(|s|s.reply(saved_id));
                     if self.close_on_success {
                         self.document_form = None;
                         self.employee_form = None;
@@ -1673,6 +1700,9 @@ impl HrisApp {
                         self.employment_option_form = None;
                         self.correction_history = None;
                         self.account_form = None;
+                    }
+                    if advance && let Some(id)=saved_id {
+                        self.step_missing(id,true);
                     }
                     if self.close_document_on_success {
                         self.document_form = None;
@@ -1691,6 +1721,7 @@ impl HrisApp {
                     }
                 }
                 Err(error) => {
+                    if let Some(s)=self.completeness.as_mut(){s.reply(None);}
                     self.leave_state.decision_submitted = None;
                     if update.staff_role_rejected {
                         self.staff_roles_state.reject();
@@ -1840,6 +1871,7 @@ impl HrisApp {
     }
 
     fn new_employee(&mut self) {
+        self.employee_review = None;
         if !self
             .data
             .access
@@ -1857,6 +1889,7 @@ impl HrisApp {
     }
 
     fn open_employee(&mut self, id: Uuid) {
+        self.employee_review = None;
         self.activity = employee_activity::State::default();
         self.shortcuts.visit(&self.data, id);
         self.employee_visit = None;
@@ -1875,7 +1908,7 @@ impl HrisApp {
             self.data
                 .contacts
                 .iter()
-                .find(|c| c.employee_id == id)
+                .find(|c| c.employee_id == id && c.company_id == self.data.company.id)
                 .cloned()
                 .unwrap_or_else(|| EmployeeContacts::empty(self.data.company.id, id)),
         );
@@ -1985,6 +2018,10 @@ impl HrisApp {
         let mut save = false;
         let mut shortcut = None;
         let mut follow_up = None;
+        let mut advance = false;
+        let mut step = None;
+        let progress = draft.id.and_then(|id|self.completeness.as_ref()?.position(id))
+            .filter(|_|self.page==Page::Employees && self.employee_record_origin.is_none());
         let from_overlay = self.employee_record_origin.is_some();
         let from_search = matches!(self.employee_record_origin, Some(employee_finder::RecordOrigin::Search(_)));
         let mut return_to_workspace = false;
@@ -2016,15 +2053,18 @@ impl HrisApp {
                     }
                 } else {
                     close = ui
-                        .button(
-                            if self.page == Page::Employees
+                        .add_enabled(progress.is_none() || self.employee_shortcuts_ready(&draft,&contacts,access.is_some()),
+                            egui::Button::new(if progress.is_some() {
+                                "‹ Missing details"
+                            } else if self.page == Page::Employees
                                 && self.employee_view == EmployeeView::Organization
                             {
                                 "< Back to chart"
                             } else {
                                 "< Back"
-                            },
+                            }),
                         )
+                        .on_disabled_hover_text("Save or discard your changes before returning to the list.")
                         .clicked();
                 }
                 ui.label(
@@ -2037,7 +2077,17 @@ impl HrisApp {
                     .strong(),
                 );
             });
-            if let Some((id, destinations)) = destinations
+            if let Some((index,total))=progress {
+                let ready=self.employee_shortcuts_ready(&draft,&contacts,access.is_some());
+                ui.horizontal_wrapped(|ui|{
+                    ui.strong(format!("Employee {index} of {total}"));
+                    if ui.add_enabled(ready && index>1,egui::Button::new("Previous"))
+                        .on_disabled_hover_text("Save or discard edits before moving to an earlier record.").clicked(){step=Some(false);}
+                    if ui.add_enabled(ready,egui::Button::new(if index<total{"Skip"}else{"Finish"}))
+                        .on_hover_text("Leave this employee unchanged.")
+                        .on_disabled_hover_text("Save or discard edits before moving on.").clicked(){step=Some(true);}
+                });
+            }else if let Some((id, destinations)) = destinations
                 && (self.contacts_section != ContactSection::Activity || ui.available_height() >= 420.0)
             {
                 let ready = self.employee_shortcuts_ready(&draft, &contacts, access.is_some());
@@ -2182,20 +2232,25 @@ impl HrisApp {
             }
             ui.add_space(12.0);
             ui.horizontal_wrapped(|ui| {
-                let access_change_open = from_overlay && self.staff_roles_state.has_draft();
+                let access_change_open = self.staff_roles_state.has_draft() || self.staff_provision_state.has_draft();
                 if editable && self.document_form.is_none() && !access_change_open {
-                    save = primary(
-                        ui,
-                        if access.is_some() {
+                    if let Some((i,n)) = progress && access.is_none() && i < n {
+                        advance = primary(ui, "Save & Next");
+                        save = ui.button("Save & return").clicked() || advance;
+                    } else {
+                        let label = if access.is_some() {
                             "Save employee & role"
                         } else if self.contacts_section == ContactSection::Documents {
                             "Save employee changes"
                         } else {
                             "Save changes"
-                        },
-                    );
+                        };
+                        save = primary(ui, label);
+                    }
                 }
-                let close_label = if from_overlay {
+                let close_label = if progress.is_some() && !self.employee_shortcuts_ready(&draft,&contacts,access.is_some()) {
+                    "Discard changes"
+                } else if from_overlay {
                     if self.employee_shortcuts_ready(&draft, &contacts, access.is_some()) {
                         "Close record"
                     } else {
@@ -2230,51 +2285,32 @@ impl HrisApp {
                 close = self.page == page;
             }
         }
-        if save {
-            match draft
-                .employee(self.data.company.id)
-                .and_then(|_| contacts.normalized())
-            {
-                Ok(normalized) => {
-                    contacts = normalized.clone();
-                    if let Some(mut role) = access.take() {
-                        role.employee_name = draft.full_name.trim().into();
-                        role.employee_id = draft.id;
-                        match role.validate(&self.data) {
-                            Ok(()) => {
-                                access = Some(public_access_draft(&role));
-                                clear_edit_history(
-                                    ui.ctx(),
-                                    &["account-initial-password", "account-initial-confirm"],
-                                );
-                                self.close_on_success = true;
-                                self.send(Command::Admin(AdminAction::SaveStaff(
-                                    role,
-                                    draft.clone(),
-                                    normalized,
-                                )));
-                            }
-                            Err(error) => {
-                                self.notice = Some((error.to_string(), true));
-                                access = Some(role);
-                            }
-                        }
-                    } else {
-                        self.close_on_success = true;
-                        self.send(Command::Change(Action::SaveEmployeeRecord(
-                            draft.clone(),
-                            normalized,
-                        )));
+        if save && !close && !transferred {
+            if draft.id.is_some() {
+                self.prepare_review(&draft, &contacts, access.as_ref(), advance);
+            } else {
+                match draft.employee(self.data.company.id).and_then(|_|contacts.normalized()){
+                    Ok(normalized)=>{
+                        contacts=normalized.clone();
+                        self.submit_employee(ui.ctx(),&draft,normalized,&mut access);
                     }
+                    Err(error)=>self.notice=Some((error.to_string(),true)),
                 }
-                Err(error) => self.notice = Some((error.to_string(), true)),
             }
+        }
+        if let (Some(forward),Some(id))=(step,draft.id)
+            && !save && !close && !transferred && self.employee_shortcuts_ready(&draft,&contacts,access.is_some()) {
+            self.employee_form=None;
+            self.contacts_form=None;
+            self.step_missing(id,forward);
+            return;
         }
         if (!close || self.busy) && !transferred {
             self.employee_form = Some(draft);
             self.contacts_form = Some(contacts);
             self.account_form = access;
         } else {
+            self.employee_review = None;
             self.document_form = None;
             if back_from_overlay && return_to_results && !transferred && shortcut.is_none() {
                 self.return_to_employee_search();
@@ -3089,15 +3125,9 @@ impl HrisApp {
                 ui.horizontal_wrapped(|ui| {
                     employment_filter(ui, EmploymentKind::EmploymentType, &self.data, &mut self.employment_type_filter);
                     employment_filter(ui, EmploymentKind::WorkLocation, &self.data, &mut self.work_location_filter);
-                    if ui.button("Clear filters").clicked() {
-                        self.search.clear();
-                        self.department.clear();
-                        self.employee_status = Some(EmployeeStatus::Active);
-                        self.employment_type_filter = EmploymentFilter::All;
-                        self.work_location_filter = EmploymentFilter::All;
-                    }
                 });
             }
+            self.directory_chips(ui);
         }
         if previous
             != (
@@ -3142,6 +3172,7 @@ impl HrisApp {
             .collect::<Vec<_>>();
         self.shortcuts.filter(&mut rows);
         self.directory_views.layout.sort(&self.data, &mut rows);
+        self.quick_view.restore_position(&rows, &mut self.directory_page);
         if !preview_only && self.directory_page.controls(ui, rows.len(), "employees") {
             self.quick_view = Default::default();
         }
@@ -3161,6 +3192,7 @@ impl HrisApp {
             }
         });
         if let Some((id, section)) = action {
+            self.quick_view.remember_position();
             self.open_employee(id);
             self.contacts_section = section;
         }
@@ -4815,6 +4847,7 @@ impl eframe::App for HrisApp {
                 || self.session_confirmation.is_some()
                 || self.update_confirmation
                 || self.shortcut_help
+                || self.employee_review.is_some()
                 || self.employee_finder.is_some();
             egui::Panel::left("sidebar")
                 .resizable(false)
@@ -4877,7 +4910,12 @@ impl eframe::App for HrisApp {
                         return;
                     }
                     let scroll_id = ("main_scroll", self.page as u8);
-                    let scroll = if self.page == Page::Payroll && self.payroll_state.tab == 13 {
+                    // Keep each list's scroll independent when returning from a tool.
+                    let employee_list = self.page == Page::Employees && self.employee_view == EmployeeView::Directory;
+                    let employee_tool = (self.completeness.is_some(), self.batch_history.is_some(), self.bulk.is_some());
+                    let scroll = if employee_list {
+                        egui::ScrollArea::vertical().id_salt((scroll_id, employee_tool))
+                    } else if self.page == Page::Payroll && self.payroll_state.tab == 13 {
                         egui::ScrollArea::vertical()
                             .id_salt((scroll_id, self.payroll_state.government.scroll_key()))
                     } else {
@@ -4933,6 +4971,7 @@ impl eframe::App for HrisApp {
             self.confirm_update(&ctx);
             self.show_employee_finder(&ctx);
             self.show_shortcut_help(&ctx);
+            self.show_employee_review(&ctx);
         }
         #[cfg(feature = "qa-screenshot")]
         {
@@ -4993,7 +5032,7 @@ fn employee_record_matches_snapshot(
     let Some(employee) = data.employees.iter().find(|employee| Some(employee.id) == draft.id) else {
         return false;
     };
-    let saved_contacts = data.contacts.iter().find(|row| row.employee_id == employee.id);
+    let saved_contacts = data.contacts.iter().find(|row| row.employee_id == employee.id && row.company_id == data.company.id);
     *draft == EmployeeDraft::from(employee)
         && saved_contacts.map_or_else(
             || same_contacts(contacts, &EmployeeContacts::empty(data.company.id, employee.id)),

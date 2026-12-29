@@ -103,7 +103,7 @@ and **Missing details**. Use **+ Add employee** to start a new record.
 1. In WorkforcePH HR, select **Search** or press **Ctrl+K**. Search by name, employee code or job title.
 2. Select a result, or press **Enter** when one result matches. You can also open the record from **Employees**.
 3. Review **Employment**, contact details and emergency contact information. Record department, job title, joining date, employment type, location and **Reports to** where known.
-4. Save the changes. If another user changed the record, refresh and review the latest values before saving again.
+4. Select **Save changes**, review the differences and select **Confirm changes**. If another user changed the record, refresh and review the latest values first.
 
 From a search result, **Back to search results** keeps your query. Close or save
 the record to resume your previous workspace with its filters in place.
@@ -792,8 +792,8 @@ and do not prevent saving a record.
 | Contract | A completed, unarchived contract upload, where document access is available |
 
 Search by name, code or department. Choose a category beside an employee to
-open the relevant section. Save changes or upload the file, then close the
-record to return to the filtered list. A filed contract does not establish
+open the relevant section, or use **Review in order**. Save and confirm edits
+or upload a file separately. A filed contract does not establish
 whether its terms are current.
 
 <!-- pagebreak -->
@@ -874,3 +874,39 @@ before leaving if you still need it. Unsaved edits have no automatic backup.
 Press **F1** for shortcuts available in your workspace. Use **Ctrl+K** to search.
 For quick navigation, try **Alt+2** for Employees or **Alt+3** for Attendance.
 Finish editing and close menus before switching pages.
+
+<!-- pagebreak -->
+
+## Work through employee records
+
+### See why a list is short
+
+In **Employees → Directory**, the buttons marked **×** show the filters in
+effect. For example, if you are looking at active staff in one department,
+remove the department to see active staff across the company.
+
+Select **Clear all** to remove all filters, including **Pinned** or **Recent**.
+This includes archived records you can access. Your saved views, pins and
+sort order stay intact. With one filter left, select its **×** to remove it.
+
+After you edit a record, the directory follows that employee to the right
+page in the current sort order. If the employee no longer matches the
+filters, the preview closes. Remove a filter to find the employee again.
+
+### Fill gaps in several records
+
+1. Open **Employees → Tools → Missing details**. Choose a category and optionally search for a name, employee code or department.
+2. Choose **Review in order** to begin with the first match. To start partway through, select a category beside a specific employee.
+3. Enter the missing information. Use **Save & Next** to review the changes. Select **Confirm & next** to save and continue. A failed save leaves the edit open.
+4. Use **Skip** to move ahead without editing or **Previous** to revisit an earlier match. Finish or discard edits before moving. At the last record, save or choose **Finish** to return to the list.
+
+The counter follows the original order. The review skips people who no
+longer match. Skipping a record leaves its gaps in the list. Upload
+contracts separately in **Documents / 201 files**.
+
+### Check an edit before saving
+
+For existing employees, compare **Previous** and **New** across the tabs
+you edited. **Cleared** means the old value will be removed. Choose
+**Back to editing** to correct a value. Choose **Confirm changes** to save
+and return, or **Confirm & next** to continue your review.

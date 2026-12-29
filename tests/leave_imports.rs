@@ -89,22 +89,29 @@ fn halves_use_running_reservations_and_preview_has_no_side_effects() {
     assert_eq!(demo.post(&mut d, &p).unwrap().items, r.items);
     assert_eq!(d.leave.len(), 2);
 }
+// Keep cumulative debits in one allowance year even when this suite runs in December.
+fn same_year_workdays(d: &Snapshot) -> Vec<NaiveDate> {
+    let start = NaiveDate::from_ymd_opt(d.company.today().year(), 6, 1).unwrap();
+    (0..7)
+        .map(|offset| start + Duration::days(offset))
+        .filter(|day| leave::dated::policy_on(d, *day).working(*day))
+        .take(3)
+        .collect()
+}
 #[test]
 fn overbooking_and_duplicate_halves_block_the_entire_local_batch() {
     let d = seed();
-    // All three workdays must debit the same two-day allowance.
-    let start = NaiveDate::from_ymd_opt(d.company.today().year(), 6, 1).unwrap();
-    let dates: Vec<_> = (0..7)
-        .map(|offset| start + Duration::days(offset))
-        .filter(|day| leave::dated::policy_on(&d, *day).working(*day))
-        .take(3)
-        .collect();
+    let dates = same_year_workdays(&d);
     for parts in [
         vec![(1, 0, "full"), (1, 1, "full"), (1, 2, "full")],
         vec![(1, 0, "am"), (1, 0, "am")],
     ] {
         let s = source_on(&d, &parts, &dates);
-        assert!(s.rows[..s.rows.len() - 1].iter().all(|r| r.errors.is_empty()));
+        assert!(
+            s.rows[..s.rows.len() - 1]
+                .iter()
+                .all(|r| r.errors.is_empty())
+        );
         assert!(!s.valid_rows());
         assert!(!s.rows.last().unwrap().errors.is_empty());
         assert!(s.batch(&d).is_err());
@@ -254,7 +261,18 @@ fn captured_opening_balances_use_the_normal_dated_engine() {
     };
     let p = preview_demo(&d, &record).unwrap();
     apply_demo(&mut d, &Change::Opening(Box::new(p))).unwrap();
-    let s = source(&d, &[(1, 0, "am"), (1, 0, "pm"), (1, 1, "am")]);
+    // Takeovers must be posted today. Model the saved fixed annual grant as a
+    // January snapshot so both June dates follow it, even on December 31.
+    let january = NaiveDate::from_ymd_opt(record.effective_on.year(), 1, 1).unwrap();
+    let context = d.leave_setup.dated.as_mut().unwrap();
+    context.openings[0].effective_on = january;
+    for anchor in &mut context.anchors {
+        if anchor.employee_id == record.employee_id && anchor.type_code == record.type_code {
+            anchor.basis.known_from = january;
+        }
+    }
+    let dates = same_year_workdays(&d);
+    let s = source_on(&d, &[(1, 0, "am"), (1, 0, "pm"), (1, 1, "am")], &dates);
     let p = post(&d, &s);
     assert_eq!(
         p.preview

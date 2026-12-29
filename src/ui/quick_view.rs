@@ -8,9 +8,23 @@ pub(super) struct Selection {
     pub(super) employee: Option<Uuid>,
     reveal: bool,
     offset: f32,
+    returning: bool,
 }
 
 impl Selection {
+    pub(super) fn remember_position(&mut self) {self.returning=true;}
+    pub(super) fn restore_position(&mut self, rows:&[&Employee],pager:&mut ListPager){
+        if !std::mem::take(&mut self.returning) { return; }
+        if let Some(idx)=rows.iter().position(|e|Some(e.id)==self.employee){
+            pager.page=idx/LIST_PAGE_SIZE;
+            self.reveal=true;
+        }else{
+            self.employee=None;
+            self.reveal=false;
+            pager.page=pager.page.min(rows.len().saturating_sub(1)/LIST_PAGE_SIZE);
+        }
+    }
+
     fn reconcile(&mut self, rows: &[&Employee]) -> Option<usize> {
         let index = rows.iter().position(|e| Some(e.id) == self.employee);
         if self.employee.is_some() && index.is_none() {
@@ -481,6 +495,25 @@ pub(super) fn directory(
 mod tests {
     use super::*;
     #[test]
+    fn returning_relocates_edits_and_clamps_a_removed_last_page_without_reopening_it(){
+        let data=DemoStore::new().data;
+        let mut pager=ListPager::default();
+        let target=&data.employees[1];
+        let mut selection=Selection {employee:Some(target.id),offset:95.,..Default::default()};
+        let mut rows=vec![&data.employees[0];LIST_PAGE_SIZE];
+        rows.push(target);
+        selection.remember_position();
+        selection.restore_position(&rows,&mut pager);
+        assert_eq!(pager.page,1);
+        assert!(selection.reveal);
+        rows.pop();
+        selection.remember_position();
+        selection.restore_position(&rows,&mut pager);
+        assert_eq!(pager.page,0);
+        assert_eq!(selection.employee,None);
+        assert_eq!(selection.offset,95.);
+    }
+    #[test]
     fn a_filtered_or_removed_employee_clears_selection() {
         let data = DemoStore::new().data;
         let e = &data.employees[0];
@@ -488,6 +521,7 @@ mod tests {
             employee: Some(e.id),
             reveal: true,
             offset: 180.0,
+            returning:false,
         };
         assert_eq!(selection.reconcile(&[e]), Some(0));
         assert_eq!(selection.reconcile(&[&data.employees[1]]), None);

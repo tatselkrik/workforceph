@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/HR%20source-1.0.0--beta.38-5E48AC?style=flat-square" alt="HR source 1.0.0-beta.38">
+  <img src="https://img.shields.io/badge/HR%20source-1.0.0--beta.39-5E48AC?style=flat-square" alt="HR source 1.0.0-beta.39">
   <img src="https://img.shields.io/badge/desktop-Windows-2474ab?style=flat-square" alt="Windows desktop">
   <img src="https://img.shields.io/badge/employee-Android%208%2B-3b8067?style=flat-square" alt="Android 8 and later">
   <img src="https://img.shields.io/badge/core-Rust-a75b40?style=flat-square" alt="Shared Rust core">
@@ -31,7 +31,7 @@
 
 | Application | For | Workspace | Source |
 | --- | --- | --- | --- |
-| **WorkforcePH HR** | Administrators, HR staff and assigned managers | People, hiring, time and leave, employee services, development and reporting | [1.0.0-beta.38 · Source](Cargo.toml) |
+| **WorkforcePH HR** | Administrators, HR staff and assigned managers | People, hiring, time and leave, employee services, development and reporting | [1.0.0-beta.39 · Source](Cargo.toml) |
 | **Workforce Payroll** | Payroll Officers and Administrators | Pay preparation, independent approval, payslips, receipts and statutory review | [1.0.0-beta.1 · Source](https://github.com/tatselkrik/workforceph/releases/tag/payroll-v1.0.0-beta.1) |
 | **Workforce Employee** | Employees, including staff viewing their own records | Attendance, leave, approved payslips, requests, profile and device alerts | [1.0.0-beta.2 · Source](https://github.com/tatselkrik/workforceph/releases/tag/employee-v1.0.0-beta.2) |
 
@@ -100,6 +100,23 @@ Choose **Activity** in Quick view or the employee record to see recent changes i
 Choose **Templates** in a new draft to preview wording before applying it. Each form has four built-in choices. **Keep as template** lets you reuse your own wording during the session. Review the people, dates and final text before saving.
 
 ![Interview scheduling with an initial screening brief ready to preview](docs/screenshots/workforceph-hr/hr-interview.png)
+
+</details>
+
+<details>
+<summary><strong>Find employees and fill missing details in order</strong></summary>
+
+Active filters stay visible above the directory. Remove one to widen the list or choose **Clear all** to see all accessible records, including archived employees. After an edit, the directory follows the employee to their new position if they still match.
+
+![Directory filtered by status, department, employment type and location](docs/screenshots/workforceph-hr/hr-chips.png)
+
+In **Employees → Tools → Missing details**, choose a category and select **Review in order**. Use **Skip** when information is unavailable. **Save & Next** opens a comparison of the fields you changed.
+
+![Missing details review with progress, Previous, Skip and Save & Next](docs/screenshots/workforceph-hr/hr-walk.png)
+
+Check old and new values together. Return to editing or confirm to save and continue.
+
+![Review of department, job title and reporting manager changes](docs/screenshots/workforceph-hr/hr-review.png)
 
 </details>
 
@@ -178,7 +195,7 @@ The Android app connects directly to the company's backend. Staff accounts recei
 - **Desktop navigation** adapts to the window. WorkforcePH HR uses an indigo sidebar with a lavender selection and switches to an icon rail in narrow windows.
 - **Shared company records:** the three apps use the same company deployment, with permissions enforced for each workflow.
 
-The current HR source is **1.0.0-beta.38**. See [employee activity and history](docs/EMPLOYMENT-HISTORY.md), [how team coverage works](docs/LEAVE-POLICIES.md) or [published releases](https://github.com/tatselkrik/workforceph/releases).
+The current HR source is **1.0.0-beta.39**. See [employee activity and history](docs/EMPLOYMENT-HISTORY.md), [how team coverage works](docs/LEAVE-POLICIES.md) or [published releases](https://github.com/tatselkrik/workforceph/releases).
 
 ## Installation and updates
 
