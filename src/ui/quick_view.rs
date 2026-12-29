@@ -161,10 +161,15 @@ fn preview(
     open
 }
 
-fn row(ui: &mut Ui, data: &Snapshot, e: &Employee, selected: bool, split: bool) -> egui::Response {
+fn row(
+    ui: &mut Ui,
+    data: &Snapshot,
+    e: &Employee,
+    selected: bool,
+    columns: &[directory_views::Column],
+) -> egui::Response {
     let width = ui.available_width();
-    let wide = !split && width >= 900.0;
-    let show_department = width >= 450.0;
+
     let p = design::palette(ui);
     let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 59.0), egui::Sense::click());
     response.widget_info(|| {
@@ -220,86 +225,53 @@ fn row(ui: &mut Ui, data: &Snapshot, e: &Employee, selected: bool, split: bool) 
                 color,
             );
     };
-    let end = width - 96.0;
-    let dept = if wide {
-        width * 0.32
-    } else if show_department {
-        width * 0.54
-    } else {
-        end
-    };
+    let dept = column_x(width, columns.len(), 0);
     text(
         56.0,
         -10.0,
-        dept - 66.0,
+        (dept - 66.0).max(1.0),
         &e.full_name,
         design::semibold(15.0),
         if selected { p.accent } else { p.text },
     );
-    let sub = if show_department {
-        e.employee_code.clone()
-    } else {
-        format!("{} · {}", e.employee_code, e.department)
-    };
     text(
         56.0,
         11.0,
-        dept - 66.0,
-        &sub,
-        FontId::proportional(12.0),
+        (dept - 66.0).max(1.0),
+        &e.employee_code,
+        FontId::proportional(12.),
         p.secondary,
     );
-    if show_department {
-        let space = if wide { width * 0.19 } else { end - dept };
-        text(
-            dept,
-            -10.0,
-            space,
-            &e.department,
-            FontId::proportional(14.0),
-            p.text,
-        );
-        text(
-            dept,
-            11.0,
-            space,
-            &e.job_title,
-            FontId::proportional(12.0),
-            p.secondary,
-        );
-    }
-    if wide {
-        let x = width * 0.52;
+    for (i, column) in columns.iter().enumerate() {
+        let x = column_x(width, columns.len(), i);
+        let space = (column_x(width, columns.len(), i + 1) - x - 8.).max(1.);
+        use directory_views::Column::*;
+        let (primary, mut secondary) = column.lines(data, e);
+        let companion = match column {
+            Department => Job,
+            Job => Department,
+            Employment => Location,
+            Location => Employment,
+            Leave => Joined,
+            Joined => Leave,
+        };
+        if columns.contains(&companion) {
+            secondary.clear();
+        }
         text(
             x,
-            -10.0,
-            width * 0.17,
-            &EmploymentKind::EmploymentType.display(data, e.employment_type_id),
-            FontId::proportional(14.0),
+            if secondary.is_empty() { 0. } else { -10. },
+            space,
+            &primary,
+            FontId::proportional(14.),
             p.text,
         );
         text(
             x,
-            11.0,
-            width * 0.17,
-            &EmploymentKind::WorkLocation.display(data, e.work_location_id),
-            FontId::proportional(12.0),
-            p.secondary,
-        );
-        text(
-            width * 0.70,
-            -10.0,
-            end - width * 0.70,
-            &HrisApp::directory_balance(data, e, data.company.today()),
-            FontId::proportional(13.0),
-            p.text,
-        );
-        text(
-            width * 0.70,
-            11.0,
-            end - width * 0.70,
-            &format!("Joined {}", directory_start(e)),
-            FontId::proportional(12.0),
+            11.,
+            space,
+            &secondary,
+            FontId::proportional(12.),
             p.secondary,
         );
     }
@@ -332,6 +304,20 @@ fn row(ui: &mut Ui, data: &Snapshot, e: &Employee, selected: bool, split: bool) 
         ))
 }
 
+fn column_x(width: f32, count: usize, index: usize) -> f32 {
+    let end = width - 96.;
+    if count == 0 {
+        return end;
+    }
+    let start = width
+        * match count {
+            1 => 0.51,
+            2 => 0.39,
+            _ => 0.32,
+        };
+    start + (end - start) * index as f32 / count as f32
+}
+
 fn list(
     ui: &mut Ui,
     data: &Snapshot,
@@ -339,6 +325,7 @@ fn list(
     selection: &mut Selection,
     split: bool,
     height: f32,
+    columns: &[directory_views::Column],
 ) {
     card(ui, |ui| {
         let width = ui.available_width();
@@ -354,12 +341,18 @@ fn list(
             );
         };
         header(10.0, "Employee");
-        if !split && width >= 900.0 {
-            header(width * 0.32, "Department");
-            header(width * 0.52, "Employment");
-            header(width * 0.70, "Annual leave");
-        } else if width >= 450.0 {
-            header(width * 0.54, "Department");
+        let limit = if !split && width >= 900. {
+            3
+        } else if !split && width >= 680. {
+            2
+        } else if width >= 450. {
+            1
+        } else {
+            0
+        };
+        let columns = &columns[..columns.len().min(limit)];
+        for (i, column) in columns.iter().enumerate() {
+            header(column_x(width, columns.len(), i), column.label());
         }
         header(width - 72.0, "Status");
         ui.separator();
@@ -374,7 +367,7 @@ fn list(
             .show(ui, |ui| {
                 for employee in rows {
                     let selected = selection.employee == Some(employee.id);
-                    let response = row(ui, data, employee, selected, split);
+                    let response = row(ui, data, employee, selected, columns);
                     if response.gained_focus()
                         || (selected && std::mem::take(&mut selection.reveal))
                     {
@@ -401,6 +394,7 @@ pub(super) fn directory(
     rows: &[&Employee],
     selection: &mut Selection,
     shortcuts: &mut shortcuts::State,
+    columns: &[directory_views::Column],
 ) -> Option<(Uuid, ContactSection)> {
     let index = selection.reconcile(rows);
     if rows.is_empty() {
@@ -411,7 +405,7 @@ pub(super) fn directory(
     let height = (ui.clip_rect().bottom() - ui.cursor().top() - 83.0)
         .clamp(300.0, ui.clip_rect().height().max(300.0));
     let Some(index) = index else {
-        list(ui, data, rows, selection, false, height);
+        list(ui, data, rows, selection, false, height, columns);
         return None;
     };
     let employee = rows[index];
@@ -466,7 +460,7 @@ pub(super) fn directory(
             ui.allocate_ui_with_layout(
                 Vec2::new(left, height + 42.0),
                 Layout::top_down(Align::Min),
-                |ui| list(ui, data, rows, selection, true, height),
+                |ui| list(ui, data, rows, selection, true, height, columns),
             );
             ui.allocate_ui_with_layout(
                 Vec2::new(right, height + 42.0),
@@ -533,7 +527,8 @@ mod tests {
                                     &data,
                                     &rows,
                                     &mut selection,
-                                    &mut shortcuts::State::default()
+                                    &mut shortcuts::State::default(),
+                                    &directory_views::Layout::default().columns,
                                 )
                                 .is_none()
                             );

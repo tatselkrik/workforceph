@@ -833,3 +833,44 @@ filters as you move between records.
 Company non-working days follow the general workweek. Check **Attendance**
 for individual shift assignments. An empty day means there are no matching
 events in the current view. It does not establish that everyone is available.
+
+<!-- pagebreak -->
+
+## Set up your daily workspace
+
+### Save a directory view
+
+In **Employees**, set your filters and open **Columns & views**. Choose up to
+three detail columns and a sort order. Employee and status stay visible.
+Name the view and select **Save view**. Select its name to use it again.
+
+Each account can keep ten views per company on this PC. A view remembers
+status, department, employment type and location. Search text and pinned
+or recent selections stay separate. Clear them if you see fewer people than
+expected. To replace a view, choose **Update view** and confirm.
+
+### Check attendance exceptions
+
+In **Attendance**, choose a date and narrow the roster if needed. Select a
+count under **Attendance exceptions** to see matching employees. Choose
+**Clear exception** to return to the filtered roster.
+
+A person may have several flags but counts only once in the total. Check the
+shift, leave and punch history before making a correction. A missing check-in
+alone cannot establish an absence.
+
+### Resume a new draft
+
+For a new service request, interview or onboarding task, choose **Save for later**
+to close the form and keep an encrypted copy on this Windows PC. If you see
+**Keep this session**, the draft lasts only until sign-out or exit.
+
+Return to the same request area, applicant or onboarding case. **Resume draft**
+moves the saved copy into the form after an access check. Save it for later again
+before leaving if you still need it. Unsaved edits have no automatic backup.
+
+### Move between pages
+
+Press **F1** for shortcuts available in your workspace. Use **Ctrl+K** to search.
+For quick navigation, try **Alt+2** for Employees or **Alt+3** for Attendance.
+Finish editing and close menus before switching pages.

@@ -164,7 +164,7 @@ pub fn validate_assignments(data: &Snapshot, employee: &Employee) -> Result<()> 
     Ok(())
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum EmploymentFilter {
     #[default]
     All,

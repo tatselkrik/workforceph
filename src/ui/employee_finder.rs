@@ -217,7 +217,7 @@ impl HrisApp {
             && search_index::available(&self.data)
     }
 
-    fn can_open_employee_finder(&self) -> bool {
+    pub(super) fn can_open_employee_finder(&self) -> bool {
         self.employee_finder_available()
             && !self.busy
             && !self.has_unsaved_edits()
@@ -303,7 +303,7 @@ impl HrisApp {
                     self.can_open_employee_finder(),
                     egui::Button::new(RichText::new("Search").size(12.0)),
                 )
-                .on_hover_text("Ctrl+K")
+                .on_hover_text("Ctrl+K to search · F1 for keyboard shortcuts")
                 .on_disabled_hover_text(self.search_disabled_reason())
                 .clicked()
         {

@@ -275,7 +275,7 @@ pub struct Setup {
     pub events: Vec<InterviewEvent>,
     pub interviewers: Vec<Interviewer>,
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct InterviewDraft {
     pub id: Uuid,
     pub applicant_id: Uuid,

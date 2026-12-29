@@ -225,7 +225,7 @@ impl HireDraft {
         }
     }
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TaskDraft {
     pub id: Uuid,
     pub case_id: Uuid,

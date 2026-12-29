@@ -627,6 +627,14 @@ impl HrisApp {
                     );
                     badge(ui, &c.status, c.status == "open");
                     ui.label(format!("Start date {}", c.starts_on));
+                    if !self.busy && self.onboarding_state.pending.is_none()
+                        && let Some(saved) = self.recovery.resume(ui, &self.data, recovery::Slot::Task(c.id),
+                            |d: &TaskDraft| d.case_id == c.id && d.original.is_none() && !d.id.is_nil()
+                                && !self.data.onboarding.tasks.iter().any(|t|t.id==d.id)
+                                && d.assigned_employee_id.is_none_or(|id|self.data.recruiting.interviewers.iter().any(|s|s.employee_id==id)))
+                    {
+                        self.onboarding_state.task_form = Some(saved);
+                    }
                     ui.horizontal_wrapped(|ui| {
                         if ui
                             .add_enabled(c.status == "open", egui::Button::new("Add task"))
@@ -973,6 +981,11 @@ impl HrisApp {
                     .add_enabled(valid.is_ok(), egui::Button::new("Save task"))
                     .clicked();
                 discard = ui.button("Discard task draft").clicked();
+                if !discard && !save && d.original.is_none() && !self.busy && self.onboarding_state.pending.is_none()
+                    && !self.data.onboarding.tasks.iter().any(|t|t.id==d.id)
+                {
+                    discard = self.recovery.park(ui, &self.data, recovery::Slot::Task(d.case_id), &d);
+                }
             });
         });
         if !discard {

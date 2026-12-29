@@ -393,6 +393,7 @@ impl HrisApp {
                 self.navigate(Page::Attendance, ctx);
                 self.shift_state.tab = shifts_view::Tab::Daily;
                 self.shift_state.roster_employee = None;
+                self.shift_state.exceptions.selected = None;
                 self.shift_state.roster_filter = shifts_view::RosterFilter::All;
                 self.shift_state.roster_search = shifts_view::RosterSearch::default();
                 self.shift_state.roster_pager = ListPager::default();

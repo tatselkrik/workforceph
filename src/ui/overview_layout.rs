@@ -110,7 +110,7 @@ pub(super) struct State {
     save_failed: bool,
 }
 
-fn owner(data: &Snapshot) -> Option<[u8; 32]> {
+pub(super) fn owner(data: &Snapshot) -> Option<[u8; 32]> {
     if !search_index::available(data)
         || data.company.id.is_nil()
         || (data.mode == Mode::Supabase && data.access.user_id.is_nil())
@@ -129,6 +129,8 @@ fn owner(data: &Snapshot) -> Option<[u8; 32]> {
 }
 
 impl State {
+    pub(super) fn editing(&self) -> bool { self.draft.is_some() }
+
     pub(super) fn sync(&mut self, data: &Snapshot) {
         let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
         self.sync_at(data, base.as_deref());

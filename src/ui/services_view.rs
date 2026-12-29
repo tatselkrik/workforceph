@@ -12,6 +12,32 @@ enum Kind {
     Progress,
     Cancel,
 }
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SavedRequest {
+    id: Uuid,
+    employee: Option<Uuid>,
+    title: String,
+    category: Category,
+    priority: Priority,
+    body: String,
+}
+impl SavedRequest {
+    fn allowed(&self, data: &Snapshot, c: &Context) -> bool {
+        c.audience == Audience::Staff && c.validate(&data.access).is_ok()
+            && !self.id.is_nil() && c.ticket(self.id).is_err()
+            && (self.employee == data.access.employee_id
+                || (c.can_route && self.employee.is_none_or(|id| data.employees.iter()
+                    .any(|e|e.id==id && e.company_id==data.company.id))))
+    }
+    fn restore(self, data:&Snapshot) -> Form {
+        Form {
+            request_id: self.id, employee_id: self.employee, title: self.title,
+            category: self.category, priority: self.priority, body: self.body,
+            ..Form::new(Kind::Submit, None, data)
+        }
+    }
+}
 struct Form {
     kind: Kind,
     request_id: Uuid,
@@ -142,6 +168,7 @@ impl HandlerFilter {
 pub(super) struct State {
     context: Option<Context>,
     accepted_access: Option<crate::access::Access>,
+    recovery: recovery::Shelf,
     selected: Option<Uuid>,
     form: Option<Form>,
     search: String,
@@ -286,6 +313,14 @@ impl State {
         });
         if let Some(error) = &self.error {
             ui.colored_label(Color32::from_rgb(190, 70, 55), error);
+        }
+        if !busy && output.is_none() && self.form.is_none()
+            && let Some(c) = &self.context
+            && let Some(saved) = self.recovery.resume(ui, data, recovery::Slot::Service,
+                |d: &SavedRequest| d.allowed(data,c))
+        {
+            self.form = Some(saved.restore(data));
+            self.error = None;
         }
         let context = self.context.take();
         if self.form.is_some() {
@@ -711,8 +746,19 @@ impl State {
             }
             if ui.add_enabled(!busy && (f.pending.is_none()||f.rejected),egui::Button::new("Discard draft")).clicked(){discard=true;self.error=None;}
         });
+        if !discard && !busy && f.kind == Kind::Submit && f.pending.is_none() && !f.rejected && c.is_some() {
+            let draft = SavedRequest { id:f.request_id, employee:f.employee_id, title:f.title.clone(),
+                category:f.category, priority:f.priority, body:f.body.clone() };
+            if self.recovery.park(ui, data, recovery::Slot::Service, &draft) {
+                discard = true;
+                self.selected = None;
+                self.error = None;
+            }
+        }
         if !discard {
             self.form = Some(f);
+        } else {
+            clear_edit_history(ui.ctx(), &["services-title", "services-body", "services-due"]);
         }
         output
     }
@@ -759,6 +805,24 @@ mod tests {
         .unwrap();
         let response = repo.save(&d, Audience::Staff, &r).unwrap();
         (d, c, r, response)
+    }
+    #[test]
+    fn parked_request_rechecks_scope_and_rejects_an_existing_ticket() {
+        let (mut d, c, request, response) = fixture();
+        let draft = SavedRequest {
+            id: request.request_id,
+            employee: Some(d.employees[1].id),
+            title: "Fictional request".into(),
+            category: Category::GeneralSupport,
+            priority: Priority::Normal,
+            body: "Not submitted".into(),
+        };
+        assert!(draft.allowed(&d, &c));
+        assert!(!draft.allowed(&d, &response.context));
+        d.employees.remove(1);
+        assert!(!draft.allowed(&d, &c));
+        d.access.user_id = Uuid::new_v4();
+        assert!(!draft.allowed(&d, &c));
     }
     #[test]
     fn queue_deadlines_and_handler_filters_compose_on_current_ticket_state() {
@@ -971,7 +1035,13 @@ impl HrisApp {
             context: Some(c.clone()),
             ..Default::default()
         };
-        if !matches!(name.as_str(), "sr-list" | "sr-empty" | "sr-assigned") {
+        if name == "sr-recovery" {
+            state.recovery.preview_request(&self.data, &SavedRequest {
+                id:Uuid::new_v4(),employee:self.data.access.employee_id,
+                category:Category::GeneralSupport,priority:Priority::Normal,
+                title:"Update a directory listing".into(),body:"Confirm the new extension.".into()
+            });
+        } else if !matches!(name.as_str(), "sr-list" | "sr-empty" | "sr-assigned") {
             state.selected = ids.first().copied();
             let kind = match name.as_str() {
                 "sr-submit" | "sr-templates" => Some(Kind::Submit),

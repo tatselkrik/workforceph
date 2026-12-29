@@ -4,6 +4,7 @@ mod brand;
 mod quick_view;
 mod shortcuts;
 mod employee_finder;
+mod keyboard;
 mod employee_summary;
 mod employee_activity;
 mod search_index;
@@ -13,7 +14,10 @@ mod batch_review;
 mod completeness;
 mod overview_work;
 mod overview_layout;
+mod directory_views;
+mod exceptions;
 mod templates;
+mod recovery;
 mod hr_calendar;
 mod queue_views;
 mod leadership_view;
@@ -127,6 +131,7 @@ pub struct HrisApp {
     work_state: work_activity_view::State,
     review_visit: Option<design::ReviewVisit>,
     review_filter: design::ReviewFilter,
+    shortcut_help: bool,
     employee_finder: Option<employee_finder::State>,
     applicant_search_origin: Option<employee_finder::State>,
     employee_record_origin: Option<employee_finder::RecordOrigin>,
@@ -138,6 +143,7 @@ pub struct HrisApp {
     overview_work: overview_work::State,
     overview_layout: overview_layout::State,
     templates: templates::Library,
+    recovery: recovery::Shelf,
     calendar: hr_calendar::State,
     queue_views_state: queue_views::State,
     relations_state: relations_view::State,
@@ -155,6 +161,7 @@ pub struct HrisApp {
     quick_view: quick_view::Selection,
     shortcuts: shortcuts::State,
     directory_options: bool,
+    directory_views: directory_views::State,
     employee_status: Option<EmployeeStatus>,
     employee_view: EmployeeView,
     organization: organization_view::State,
@@ -420,16 +427,19 @@ impl HrisApp {
             quick_view: Default::default(),
             shortcuts: Default::default(),
             directory_options: false,
+            directory_views: Default::default(),
             employee_view: EmployeeView::Directory,
             services_state: Default::default(),
             overview_work: Default::default(),
             overview_layout: Default::default(),
             templates: Default::default(),
+            recovery: Default::default(),
             calendar: Default::default(),
             queue_views_state: Default::default(),
             work_state: Default::default(),
             review_visit: None,
             review_filter: design::ReviewFilter::default(),
+            shortcut_help: false,
             employee_finder: None,
             applicant_search_origin: None,
             employee_record_origin: None,
@@ -1173,9 +1183,15 @@ impl HrisApp {
         }
         if desktop.product == crate::desktop::Product::Hris {
             app.overview_layout.sync(&app.data);
+            app.directory_views.sync(&app.data);
+            #[cfg(feature = "qa-screenshot")]
+            if app.data.mode == Mode::Demo && app.page == Page::Employees {
+                app.directory_views.preview();
+            }
             #[cfg(feature = "qa-screenshot")]
             if app.data.mode == Mode::Demo && app.page == Page::Overview {
                 app.overview_layout.preview();
+                app.shortcut_help=std::env::var("HRIS_PREVIEW_FORM").as_deref()==Ok("keyboard");
             }
         }
         // Keep the same constructor in production and screenshot builds.
@@ -1279,6 +1295,14 @@ impl HrisApp {
                     }
                     if self.data.access != data.access || self.data.mode != data.mode {
                         self.quick_view = Default::default();
+                        self.directory_views = Default::default();
+                        self.search.clear();
+                        self.department.clear();
+                        self.directory_options = false;
+                        self.employment_type_filter = EmploymentFilter::All;
+                        self.work_location_filter = EmploymentFilter::All;
+                        self.employee_status = Some(EmployeeStatus::Active);
+                        clear_edit_history(ctx, &["directory-view-name","directory-query"]);
                         self.calendar = Default::default();
                         clear_edit_history(ctx, &["calendar-search"]);
                         self.employee_visit = None;
@@ -1531,11 +1555,16 @@ impl HrisApp {
                         self.employee_visit = None;
                         self.sidebar_last_page = None;
                     }
+                    if self.data.access != data.access || self.data.mode != data.mode
+                        || self.data.company.id != data.company.id || self.data.workspaces.enabled != data.workspaces.enabled {
+                        self.recovery = Default::default();
+                    }
                     self.templates.sync(&self.data, &data);
                     self.data = data;
                     if self.desktop.product == crate::desktop::Product::Hris {
                         self.shortcuts.sync(&self.data);
                         self.overview_layout.sync(&self.data);
+                        self.directory_views.sync(&self.data);
                     }
                     self.reconcile_employee_record_origin(ctx);
                     if newly_signed_in {
@@ -1881,6 +1910,7 @@ impl HrisApp {
             Page::Attendance => {
                 self.shift_state.tab = shifts_view::Tab::Daily;
                 self.shift_state.roster_employee = Some(id);
+                self.shift_state.exceptions.selected = None;
                 self.shift_state.roster_filter = shifts_view::RosterFilter::All;
                 self.shift_state.roster_search = shifts_view::RosterSearch::default();
                 self.shift_state.roster_pager = ListPager::default();
@@ -2991,7 +3021,7 @@ impl HrisApp {
             ui.horizontal_wrapped(|ui| {
                 queue_search(ui.add_sized(
                     [(ui.available_width() - 495.0).clamp(138.0, 228.0), 36.0],
-                    egui::TextEdit::singleline(&mut self.search).hint_text("Name, code or title"),
+                    egui::TextEdit::singleline(&mut self.search).id(egui::Id::unique("directory-query")).hint_text("Name, code or title"),
                 ));
                 egui::ComboBox::from_id_salt("employee_status")
                     .selected_text(self.employee_status.map_or("All statuses", |s| s.label()))
@@ -3051,6 +3081,10 @@ impl HrisApp {
                     });
                 }
             });
+            if self.directory_view_controls(ui) {
+                self.quick_view = Default::default();
+                self.directory_page = ListPager::default();
+            }
             if self.directory_options {
                 ui.horizontal_wrapped(|ui| {
                     employment_filter(ui, EmploymentKind::EmploymentType, &self.data, &mut self.employment_type_filter);
@@ -3107,6 +3141,7 @@ impl HrisApp {
             })
             .collect::<Vec<_>>();
         self.shortcuts.filter(&mut rows);
+        self.directory_views.layout.sort(&self.data, &mut rows);
         if !preview_only && self.directory_page.controls(ui, rows.len(), "employees") {
             self.quick_view = Default::default();
         }
@@ -3114,13 +3149,16 @@ impl HrisApp {
         let before = self.quick_view.employee;
         let action = quick_view::directory(
             ui, &self.data, &rows[page], &mut self.quick_view, &mut self.shortcuts,
+            &self.directory_views.layout.columns,
         );
         if self.quick_view.employee != before && let Some(id) = self.quick_view.employee {
             self.shortcuts.visit(&self.data, id);
         }
         ui.horizontal_wrapped(|ui| {
             ui.small(format!("{} of {total} employees", rows.len()));
-            ui.small("Annual leave reflects the current calendar year.");
+            if self.directory_views.layout.columns.contains(&directory_views::Column::Leave) {
+                ui.small("Annual leave reflects the current calendar year.");
+            }
         });
         if let Some((id, section)) = action {
             self.open_employee(id);
@@ -3150,8 +3188,12 @@ impl HrisApp {
         employee_context_filter(ui, &self.data, &mut self.shift_state.roster_employee);
         let today = self.data.company.today();
         let filters=self.shift_state.roster_search.saved(self.shift_state.roster_filter,self.attendance_date,today);
+        if self.shift_state.exceptions.selected.is_some() {
+            ui.small("Saved filters exclude the exception selection.");
+        }
         if let Some(filters)=self.saved_queue_filters(ui,filters) {
             if let Some((status,date))=self.shift_state.roster_search.apply_saved(filters) {
+                self.shift_state.exceptions.selected=None;
                 self.shift_state.roster_filter=status;self.attendance_date=date;self.calendar_month=date.with_day(1).unwrap_or(date);
                 self.shift_state.roster_employee=None;self.shift_state.roster_pager=ListPager::default();
             }
@@ -3302,6 +3344,9 @@ impl HrisApp {
             shifts_view::roster_filters(ui, &rows, &mut self.shift_state.roster_filter);
             rows.retain(|row| self.shift_state.roster_filter.matches(row));
             let filters_changed = search_changed || previous_filter != self.shift_state.roster_filter;
+            if filters_changed { self.shift_state.exceptions.selected = None; }
+            let exception_changed = self.shift_state.exceptions.show(ui, &self.data, &mut rows, date);
+            let filters_changed = filters_changed || exception_changed;
             self.shift_state.set_roster_context(date, filters_changed);
             let pager = &mut self.shift_state.roster_pager;
             pager.controls(ui, rows.len(), "employees");
@@ -4753,7 +4798,8 @@ impl eframe::App for HrisApp {
         self.reconcile_workspaces(&ctx);
         self.reconcile_review_visit();
         self.queue_views_state.sync(&self.data,self.account.as_ref());
-        self.employee_finder_shortcut(&ctx);
+        self.keyboard_shortcuts(&ctx);
+        if !self.shortcut_help { self.employee_finder_shortcut(&ctx); }
         if self.data.mode == Mode::SignedOut {
             egui::CentralPanel::default()
                 .frame(Frame::new().fill(ui.visuals().panel_fill).inner_margin(28))
@@ -4768,6 +4814,7 @@ impl eframe::App for HrisApp {
                 || self.correction_history.is_some()
                 || self.session_confirmation.is_some()
                 || self.update_confirmation
+                || self.shortcut_help
                 || self.employee_finder.is_some();
             egui::Panel::left("sidebar")
                 .resizable(false)
@@ -4885,6 +4932,7 @@ impl eframe::App for HrisApp {
             self.confirm_session_action(&ctx);
             self.confirm_update(&ctx);
             self.show_employee_finder(&ctx);
+            self.show_shortcut_help(&ctx);
         }
         #[cfg(feature = "qa-screenshot")]
         {

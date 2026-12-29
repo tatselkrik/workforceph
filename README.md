@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/HR%20source-1.0.0--beta.37-5E48AC?style=flat-square" alt="HR source 1.0.0-beta.37">
+  <img src="https://img.shields.io/badge/HR%20source-1.0.0--beta.38-5E48AC?style=flat-square" alt="HR source 1.0.0-beta.38">
   <img src="https://img.shields.io/badge/desktop-Windows-2474ab?style=flat-square" alt="Windows desktop">
   <img src="https://img.shields.io/badge/employee-Android%208%2B-3b8067?style=flat-square" alt="Android 8 and later">
   <img src="https://img.shields.io/badge/core-Rust-a75b40?style=flat-square" alt="Shared Rust core">
@@ -31,7 +31,7 @@
 
 | Application | For | Workspace | Source |
 | --- | --- | --- | --- |
-| **WorkforcePH HR** | Administrators, HR staff and assigned managers | People, hiring, time and leave, employee services, development and reporting | [1.0.0-beta.37 · Source](Cargo.toml) |
+| **WorkforcePH HR** | Administrators, HR staff and assigned managers | People, hiring, time and leave, employee services, development and reporting | [1.0.0-beta.38 · Source](Cargo.toml) |
 | **Workforce Payroll** | Payroll Officers and Administrators | Pay preparation, independent approval, payslips, receipts and statutory review | [1.0.0-beta.1 · Source](https://github.com/tatselkrik/workforceph/releases/tag/payroll-v1.0.0-beta.1) |
 | **Workforce Employee** | Employees, including staff viewing their own records | Attendance, leave, approved payslips, requests, profile and device alerts | [1.0.0-beta.2 · Source](https://github.com/tatselkrik/workforceph/releases/tag/employee-v1.0.0-beta.2) |
 
@@ -103,6 +103,32 @@ Choose **Templates** in a new draft to preview wording before applying it. Each 
 
 </details>
 
+<details>
+<summary><strong>Directory views and attendance exceptions</strong></summary>
+
+In **Employees**, open **Columns & views** to choose detail columns, change the sort order and save a filtered view on this PC. For example, keep one view for new hires at a particular location and another for your whole department.
+
+![Employee directory with ordered columns and a named view](docs/screenshots/workforceph-hr/hr-views.png)
+
+In **Attendance**, choose a date and select an exception count to narrow the roster. One employee can have several flags. Check the schedule and leave details before treating a missing punch as an absence.
+
+![Daily attendance with exception counts and reasons beside each employee](docs/screenshots/workforceph-hr/hr-exceptions.png)
+
+</details>
+
+<details>
+<summary><strong>Resume a draft or jump to another page</strong></summary>
+
+Use **Save for later** to set aside a new interview, onboarding task or service request on a Windows PC. **Resume draft** moves the saved copy back into the form. **Keep this session** lasts until sign-out or exit. Save explicitly before leaving a form.
+
+![Employee services with controls to resume or delete a saved draft](docs/screenshots/workforceph-hr/hr-recovery.png)
+
+Press **F1** for the page shortcuts available in your workspace. Use **Ctrl+K** to search.
+
+![Keyboard guide showing available pages and their shortcuts](docs/screenshots/workforceph-hr/hr-keyboard.png)
+
+</details>
+
 ### Check coverage before approving leave
 
 Open **Leave → Requests → Needs my review** to see which teammates have approved or pending leave on the same half-days. The review highlights the overlap with the fewest scheduled teammates free of leave. Missing shifts appear separately so you can confirm cover before deciding.
@@ -152,7 +178,7 @@ The Android app connects directly to the company's backend. Staff accounts recei
 - **Desktop navigation** adapts to the window. WorkforcePH HR uses an indigo sidebar with a lavender selection and switches to an icon rail in narrow windows.
 - **Shared company records:** the three apps use the same company deployment, with permissions enforced for each workflow.
 
-The current HR source is **1.0.0-beta.37**. See [employee activity and history](docs/EMPLOYMENT-HISTORY.md), [how team coverage works](docs/LEAVE-POLICIES.md) or [published releases](https://github.com/tatselkrik/workforceph/releases).
+The current HR source is **1.0.0-beta.38**. See [employee activity and history](docs/EMPLOYMENT-HISTORY.md), [how team coverage works](docs/LEAVE-POLICIES.md) or [published releases](https://github.com/tatselkrik/workforceph/releases).
 
 ## Installation and updates
 

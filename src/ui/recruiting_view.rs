@@ -746,6 +746,11 @@ impl HrisApp {
                         .add_enabled(validation.is_ok(), egui::Button::new("Save interview"))
                         .clicked();
                     close = ui.button("Discard interview draft").clicked();
+                    if !close && !save && draft.original.is_none() && !self.busy && self.recruiting_state.pending.is_none()
+                        && !self.data.recruiting.interviews.iter().any(|r|r.id==draft.id)
+                    {
+                        close = self.recovery.park(ui, &self.data, recovery::Slot::Interview(draft.applicant_id), &draft);
+                    }
                 });
             });
             if !close {
@@ -795,6 +800,14 @@ impl HrisApp {
                 {
                     self.recruiting_state.interview_form =
                         Some(InterviewDraft::new(&self.data, id));
+                }
+                if !self.busy && self.recruiting_state.pending.is_none() && self.recruiting_state.interview_form.is_none()
+                    && let Some(saved) = self.recovery.resume(ui, &self.data, recovery::Slot::Interview(id),
+                        |d: &InterviewDraft| d.applicant_id==id && d.original.is_none() && !d.id.is_nil()
+                            && !self.data.recruiting.interviews.iter().any(|r|r.id==d.id)
+                            && d.interviewer.is_none_or(|id|self.data.recruiting.interviewers.iter().any(|s|s.employee_id==id)))
+                {
+                    self.recruiting_state.interview_form = Some(saved);
                 }
             }
             ui.horizontal_wrapped(|ui| {

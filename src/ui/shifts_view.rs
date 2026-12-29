@@ -177,6 +177,7 @@ impl HrisApp {
                         badge(ui, label, positive);
                     });
                     roster_shift(ui, row);
+                    self.shift_state.exceptions.labels(ui, row.employee.id);
                     if let Some(record) = &row.attendance {
                         let [check_in, check_out, elapsed] = self.roster_times(record);
                         ui.horizontal_wrapped(|ui| {
@@ -207,6 +208,7 @@ impl HrisApp {
                                 ui.label(RichText::new(&row.employee.full_name).strong())
                                     .on_hover_text(&row.employee.employee_code);
                                 roster_shift(ui, row);
+                                self.shift_state.exceptions.labels(ui, row.employee.id);
                                 self.roster_breaks(ui, row.attendance.as_ref());
                             });
                             if let Some(record) = &row.attendance {
@@ -219,7 +221,7 @@ impl HrisApp {
                                 }
                             }
                             let (label, positive) = roster_status(row);
-                            badge(ui, label, positive);
+                            ui.horizontal(|ui| badge(ui, label, positive));
                             ui.horizontal(|ui| self.roster_actions(ui, row, date));
                             ui.end_row();
                         }
@@ -328,6 +330,7 @@ pub(super) struct State {
     pub tab: Tab,
     pub roster_employee: Option<Uuid>,
     pub roster_filter: RosterFilter,
+    pub exceptions: exceptions::Board,
     pub roster_search: RosterSearch,
     pub roster_pager: ListPager,
     roster_context: Option<(NaiveDate, Option<Uuid>)>,
